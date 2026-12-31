@@ -11,7 +11,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:130px;z-ind
 .lights i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:twinkle 2.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.35}}
 .float{display:none}
-.bell{position:fixed;width:26px;z-index:0;pointer-events:none;transform-origin:50% 0;animation:swing 2.8s ease-in-out infinite alternate;opacity:.85}
+.bell{position:fixed;width:26px;z-index:4;cursor:pointer;transform-origin:50% 0;animation:swing 2.8s ease-in-out infinite alternate;opacity:.85}
 @keyframes swing{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
 .music{position:fixed;left:8px;bottom:8px;z-index:4;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#0f1d31cc;border:1px solid #27384f;font-size:16px;opacity:.8}
 .greet{position:relative;z-index:1;text-align:center;color:#e9bc67;font-weight:700;padding:14px 8px 0;direction:ltr}
@@ -34,20 +34,28 @@ const A='G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 
 const B='D4:1.5 E4:.5 F4 D4 E4:1.5 F4:.5 G4 D4 E4:.5 Fs:.5 G4 A4:.5 B4:.5 C5 B4 A4 G4:2';
 const tune=notes([A,A,B,A].join(' '));
 let on=true;try{on=localStorage.getItem('music')!=='0'}catch(e){}
-let ctx,out,i=0,next=0,recording=0;
+let ctx,out,i=0,next=0,recording=0,beat=0;
 const mb=document.createElement('button');mb.type='button';mb.className='music';mb.setAttribute('aria-label','Music');document.body.append(mb);
 const paint=()=>mb.textContent=on?'🎵':'🔇';paint();
 /* Silent while a video is open, a voice note plays, the mic records, or the app is in the background. */
 const busy=()=>document.hidden||recording>0||!!document.querySelector('.vwrap')||[...document.querySelectorAll('audio,video')].some(m=>!m.paused&&!m.muted);
-function tick(){if(!ctx)return;const quiet=!on||busy();out.gain.setTargetAtTime(quiet?0:.025,ctx.currentTime,.05);
+function tick(){if(!ctx)return;const quiet=!on||busy();out.gain.setTargetAtTime(quiet?0:.01,ctx.currentTime,.05);
   if(quiet){next=ctx.currentTime+.3;return}
-  while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.42,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*2;
-    g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(1,next+.02);g.gain.exponentialRampToValueAtTime(.001,next+len*1.4);
-    o.connect(g).connect(out);o.start(next);o.stop(next+len*1.5);
-    const h=ctx.createOscillator(),hg=ctx.createGain();h.frequency.value=f*2*2.76;hg.gain.setValueAtTime(.22,next);hg.gain.exponentialRampToValueAtTime(.001,next+.5);h.connect(hg).connect(out);h.start(next);h.stop(next+.55);
-    if(i%4===0)for(const[k,hz]of[3136,3729,4186].entries()){const j=ctx.createOscillator(),jg=ctx.createGain(),at=next+k*.045;j.frequency.value=hz;jg.gain.setValueAtTime(.12,at);jg.gain.exponentialRampToValueAtTime(.001,at+.18);j.connect(jg).connect(out);j.start(at);j.stop(at+.2)}next+=len;i=(i+1)%tune.length;if(!i)next+=6}}
-function start(){if(ctx){if(ctx.state==='suspended')ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C||!on)return;
-  ctx=new C();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);next=ctx.currentTime+.3;setInterval(tick,150);ctx.resume()}
+  while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.36;
+    voice(out,'triangle',f*2,next,len*1.1,.8);voice(out,'sine',f*4,next,len*.7,.15);
+    if(beat%2===0){const[root,...chord]=harmony(f);voice(out,'sine',root/2,next,.7,.55);for(const c of chord)voice(out,'sine',c,next+.36,.3,.16)}
+    if(beat%1===0)for(const[k,hz]of[3136,3729,4186].entries())voice(out,'sine',hz,next+k*.035,.12,.05);
+    beat+=d;next+=len;i=(i+1)%tune.length;if(!i){next+=5;beat=0}}}
+function voice(to,type,hz,at,len,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=hz;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.015);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(to);o.start(at);o.stop(at+len+.05)}
+/* C, G or F chord under the melody note */
+function harmony(f){return f===F.D4||f===F.B3||f===F.B4||f===F.Fs?[F.G4/2,F.B3,F.D4]:f===F.F4||f===F.A4?[F.F4/2,F.A4/2,F.C4]:[F.C4/2,F.E4,F.G4]}
+/* a small bell when an ornament is tapped */
+function ding(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx)boot();ctx.resume();const at=ctx.currentTime+.01,g=ctx.createGain();g.gain.value=.05;g.connect(ctx.destination);
+  voice(g,'sine',1568,at,1.1,1);voice(g,'sine',1568*2.76,at,.5,.3);voice(g,'sine',1568*5.4,at,.2,.12)}
+function boot(){const C=window.AudioContext||window.webkitAudioContext;ctx=new C();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);next=ctx.currentTime+.3;setInterval(tick,150)}
+document.querySelectorAll('.bell').forEach(b=>b.addEventListener('click',ding));
+function start(){if(ctx){if(ctx.state==='suspended')ctx.resume();return}if(!(window.AudioContext||window.webkitAudioContext)||!on)return;boot();ctx.resume()}
 for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,start,true);
 mb.onclick=()=>{on=!on;try{localStorage.setItem('music',on?'1':'0')}catch(e){}paint();start();tick()};
 const md=navigator.mediaDevices;
