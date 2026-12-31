@@ -116,7 +116,7 @@ async function dashboard(){
 function settingsCard(){const t=el('input',{value:me.telegram||'',dir:'ltr',placeholder:'Telegram chat ID'});
   return card(el('h2',{},'حسابي'),mut('عشان تجيلك الإشعارات: اضغط Start على بوت الكورس، واكتب رقم الـ ID بتاعك هنا.'),t,
     btn('احفظ',async()=>{await q(db.from('profiles').update({telegram:t.value.trim()}).eq('id',me.id));me.telegram=t.value.trim();alert('اتحفظ')}),
-    btn('خروج',async()=>{await db.auth.signOut();location.reload()},'ghost'))}
+    btn('خروج',async()=>{await db.auth.signOut({scope:'local'});location.reload()},'ghost'))}
 
 function login(up){
   const n=el('input',{placeholder:'اسمك بالكامل'}),e=el('input',{type:'email',placeholder:'Email',dir:'ltr'}),p=el('input',{type:'password',placeholder:up?'Password (8 حروف على الأقل)':'Password',dir:'ltr'});
@@ -132,7 +132,7 @@ async function boot(){
   db=db||window.supabase.createClient(CFG.url,CFG.key);
   const{data:{session}}=await db.auth.getSession();if(!session)return login();
   me=await q(db.from('profiles').select('*').eq('id',session.user.id).single());me.email=session.user.email;
-  if(me.role==='pending')return show(card(el('h2',{},'أهلاً '+me.name),el('p',{},'حسابك اتعمل ✅ مستني موافقة الدكتور.'),btn('حدّث',boot),btn('خروج',async()=>{await db.auth.signOut();location.reload()},'ghost')));
+  if(me.role==='pending')return show(card(el('h2',{},'أهلاً '+me.name),el('p',{},'حسابك اتعمل ✅ مستني موافقة الدكتور.'),btn('حدّث',boot),btn('خروج',async()=>{await db.auth.signOut({scope:'local'});location.reload()},'ghost')));
   await go(home)}
 boot().catch(x=>show(card('حصلت مشكلة: '+x.message)));
 </script>

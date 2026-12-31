@@ -5,7 +5,7 @@ const css=el('style');css.textContent=`.video{width:100%;aspect-ratio:16/9;heigh
 .step .medal{font-size:40px;display:block}.p1{min-height:190px;border-color:var(--gold);box-shadow:0 0 24px #e9bc6766}.p2{min-height:155px}.p3{min-height:130px}
 .row{display:flex;gap:10px;align-items:center}.row b{font-size:22px;min-width:34px;text-align:center}.row .grow{flex:1;min-width:0}.mine{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .vstage{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.vstage video,.vstage iframe{display:block}
-.wm{position:absolute;pointer-events:none;color:#fff;opacity:.55;font-size:13px;text-shadow:0 0 3px #000;direction:ltr;white-space:nowrap;transition:top 1s,left 1s}
+.wm{position:absolute;right:8px;bottom:6px;max-width:92%;overflow:hidden;pointer-events:none;color:#fff;opacity:.45;font-size:11px;text-shadow:0 0 3px #000;direction:ltr;white-space:nowrap}
 .vbar{display:flex;gap:8px;align-items:center}.vbar input{flex:1;margin:0;padding:0}
 .vwrap.full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;justify-content:center;padding:8px}body.vfull main{z-index:60}
 .tile{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px}.tile span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);color:#10192a;font-size:22px}.tile b{flex:1}
@@ -21,8 +21,7 @@ const embed=u=>{let m;if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:\S
   if(m=u.match(/vimeo\.com\/(\d+)/))return'https://player.vimeo.com/video/'+m[1];return null};
 function guard(media,video){
   const mark=el('div',{className:'wm'},`${me.name} · ${me.email||''}`),stage=el('div',{className:'vstage'},media,mark),wrap=el('div',{className:'vwrap'},stage);
-  const move=()=>{mark.style.top=5+Math.random()*75+'%';mark.style.left=4+Math.random()*40+'%'};move();
-  const timer=setInterval(()=>{if(!wrap.isConnected){clearInterval(timer);document.body.classList.remove('vfull');return}move()},4000);
+  const timer=setInterval(()=>{if(!wrap.isConnected){clearInterval(timer);document.body.classList.remove('vfull')}},1000);
   const bar=el('div',{className:'vbar',dir:'ltr'});
   if(video){const play=el('button',{type:'button'},'▶️'),seek=el('input',{type:'range',min:0,max:1000,value:0}),time=el('span',{className:'mut'},'0:00');
     const toggle=()=>video.paused?video.play():video.pause();play.onclick=toggle;video.onclick=toggle;

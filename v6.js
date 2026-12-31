@@ -33,7 +33,7 @@ function photoCard(){const f=photoInput();f.onchange=async()=>{if(!f.files[0])re
 /* ---------- sign in ---------- */
 let providers;const enabled=()=>providers||(providers=fetch(CFG.url+'/auth/v1/settings',{headers:{apikey:CFG.key}}).then(r=>r.json()).then(j=>j.external||{}).catch(()=>({})));
 login=function(up){
-  const n=el('input',{placeholder:'اسمك بالكامل'}),e=el('input',{type:'email',placeholder:'Email',dir:'ltr'}),p=el('input',{type:'password',placeholder:up?'Password (8 حروف على الأقل)':'Password',dir:'ltr'}),f=photoInput();
+  const n=el('input',{placeholder:'اسمك بالكامل'}),e=el('input',{type:'email',name:'email',autocomplete:'username',placeholder:'Email',dir:'ltr'}),p=el('input',{type:'password',name:'password',autocomplete:up?'new-password':'current-password',placeholder:up?'Password (8 حروف على الأقل)':'Password',dir:'ltr'}),f=photoInput();
   const social=el('div');
   e.name='email';e.autocomplete='username';p.name='password';p.autocomplete=up?'new-password':'current-password';
   const keep=el('input',{type:'checkbox'});keep.checked=true;
