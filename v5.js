@@ -7,7 +7,11 @@ const css=el('style');css.textContent=`.video{width:100%;aspect-ratio:16/9;heigh
 .vstage{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.vstage video,.vstage iframe{display:block}
 .wm{position:absolute;pointer-events:none;color:#fff;opacity:.38;font-size:13px;text-shadow:0 0 3px #000;direction:ltr;white-space:nowrap;transition:top 1s,left 1s}
 .vbar{display:flex;gap:8px;align-items:center}.vbar input{flex:1;margin:0;padding:0}
-.vwrap.full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;justify-content:center;padding:8px}body.vfull main{z-index:60}`;document.head.append(css);
+.vwrap.full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;justify-content:center;padding:8px}body.vfull main{z-index:60}
+.tile{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px}.tile span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);color:#10192a;font-size:22px}.tile b{flex:1}
+.yt{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.shield{position:absolute;inset:0;z-index:1;display:grid;grid-template-rows:25% 50% 25%;cursor:pointer}.shield b{display:flex;align-items:center;justify-content:center;font-size:44px;visibility:hidden}
+.shield.paused{background:#07111f}.shield.paused b{visibility:visible}.shield.tap{pointer-events:none;background:none}.shield.tap i{pointer-events:auto}.shield.tap b{visibility:hidden}.wm{z-index:2}`;document.head.append(css);
 
 /* ---------- module videos ---------- */
 const embed=u=>{let m;if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/))return'https://www.youtube-nocookie.com/embed/'+m[1];
@@ -28,20 +32,39 @@ function guard(media,video){
     bar.append(play,seek,time)}
   const full=el('button',{type:'button'},'⛶');full.onclick=()=>document.body.classList.toggle('vfull',wrap.classList.toggle('full'));bar.append(full);
   wrap.append(bar);wrap.oncontextmenu=e=>e.preventDefault();return wrap}
-function player(p){const box=el('div'),f=p.files[0],link=(p.body.match(/https:\/\/\S+/)||[])[0];
-  if(f){const b=btn(L('▶️ شغّل الفيديو','▶️ Play video'),async()=>{const d=await q(db.storage.from('files').createSignedUrl(f.path,3600));
+let ytReady;
+const youtube=()=>ytReady||(ytReady=new Promise((ok,no)=>{const s=el('script',{src:'https://www.youtube.com/iframe_api'});s.onerror=()=>{ytReady=null;no(Error(L('الفيديو مش بيحمّل، جرّب تاني','Video did not load, try again')))};document.head.append(s);
+  const w=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(w);ok()}},100)}));
+/* YouTube inside our own controls: nothing on it can be tapped through to YouTube */
+function ytPlayer(id,title){
+  const hole=el('div'),shield=el('div',{className:'shield paused'},el('i'),el('b',{},'▶️'),el('i')),media=el('div',{className:'yt'},hole,shield);
+  let yt,state=-1,ready=false;
+  const api={get paused(){return state!==1},play(){ready&&yt.playVideo()},pause(){ready&&yt.pauseVideo()},get currentTime(){return ready?yt.getCurrentTime():0},set currentTime(v){ready&&yt.seekTo(v,true)},get duration(){return ready?yt.getDuration():0}};
+  const wrap=guard(media,api);shield.onclick=()=>api.onclick&&api.onclick();
+  youtube().then(()=>{yt=new YT.Player(hole,{host:'https://www.youtube-nocookie.com',videoId:id,width:'100%',height:'100%',
+    playerVars:{autoplay:1,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:location.origin},
+    events:{onReady:()=>{ready=true;yt.playVideo();setTimeout(()=>{if(state!==1&&state!==3)shield.classList.add('tap')},2500)},
+      onStateChange:e=>{state=e.data;shield.classList.toggle('paused',state!==1&&state!==3&&!(shield.classList.contains('tap')&&state!==2&&state!==0));
+        if(state===1){shield.classList.remove('tap','paused');api.onplay&&api.onplay()}else if(state===2||state===0)api.onpause&&api.onpause()},
+      onError:()=>{shield.replaceChildren(el('b',{},L('الفيديو مش متاح','Video unavailable')))}}})}).catch(e=>alert(e.message));
+  const tick=setInterval(()=>{if(!wrap.isConnected){clearInterval(tick);return}if(state===1&&api.ontimeupdate)api.ontimeupdate()},500);
+  return wrap}
+function player(p){const box=el('div'),f=p.files[0],link=(p.body.match(/https:\/\/\S+/)||[])[0],src=link&&embed(link);
+  const tile=el('button',{type:'button',className:'tile'},el('span',{},'▶'),el('b',{},p.title));
+  tile.onclick=async()=>{try{
+    if(f){const d=await q(db.storage.from('files').createSignedUrl(f.path,3600));
       const v=el('video',{className:'video',playsInline:true,autoplay:true,disablePictureInPicture:true,disableRemotePlayback:true,controlsList:'nodownload noremoteplayback',src:d.signedUrl});
-      box.replaceChildren(guard(v,v))});box.append(b)}
-  else if(link){const src=embed(link);
-    if(src)box.append(guard(el('iframe',{className:'video',src,allow:'encrypted-media',loading:'lazy'})));
-    if(admin()||!src)box.append(el('a',{href:link,target:'_blank',rel:'noopener',style:'color:var(--gold)'},L('افتح اللينك','Open link')))}
-  return box}
+      box.replaceChildren(el('h2',{},p.title),guard(v,v))}
+    else if(src){const y=src.includes('youtube-nocookie');box.replaceChildren(el('h2',{},p.title),y?ytPlayer(src.split('/embed/')[1],p.title):guard(el('iframe',{className:'video',src,allow:'autoplay; encrypted-media'})))}
+    else alert(L('اللينك ده مش مدعوم','This link is not supported'))}catch(x){alert(x.message||x)}};
+  box.append(tile);return box}
 let pick='all';
-const VMODS=[['1A-H','1A · Horizontal preparation'],['1A-V','1A · Vertical preparation'],...MODS.filter(([m])=>m!=='1A'&&m!=='F')];
+const VMODS=[['0','Introduction'],['1A-H','1A · Horizontal preparation'],['1A-V','1A · Vertical preparation'],...MODS.filter(([m])=>m!=='1A'&&m!=='F')];
 async function videos(){
   const list=await q(db.from('posts').select('*').eq('kind','video').order('created_at'));
+  const locked=!admin()&&!(await q(db.from('profiles').select('full_access').eq('id',me.id).single())).full_access;
   const parts=[el('h3',{},L('🎬 فيديوهات الشرح','🎬 Module videos'))];
-  if(admin()){const mod=el('select',{},...VMODS.map(([v,l])=>el('option',{value:v},l.startsWith('1A')?l:v+' · '+l))),title=el('input',{placeholder:L('عنوان الفيديو','Video title')}),
+  if(admin()){const mod=el('select',{},...VMODS.map(([v,l])=>el('option',{value:v},v==='0'||l.startsWith('1A')?l:v+' · '+l))),title=el('input',{placeholder:L('عنوان الفيديو','Video title')}),
       url=el('input',{type:'url',dir:'ltr',placeholder:'YouTube / Google Drive link'}),file=el('input',{type:'file',accept:'video/*'});
     if(pick!=='all')mod.value=pick;
     parts.push(card(el('h2',{},L('ضيف فيديو','Add a video')),mod,title,url,el('label',{},L('أو ارفع ملف (أقصى 50 MB)','Or upload a file (50 MB max)'),file),btn(L('انشر الفيديو','Publish video'),async()=>{
@@ -53,10 +76,11 @@ async function videos(){
         const path='cases/videos/'+crypto.randomUUID()+((f.name.match(/\.[a-z0-9]+$/i)||['.mp4'])[0]);
         await q(db.storage.from('files').upload(path,f,{contentType:f.type||'video/mp4'}));up.push({name:f.name,path,size:f.size})}
       await q(db.from('posts').insert({kind:'video',module:mod.value,title:title.value.trim(),body:f?'':u,files:up}));pick=mod.value;await go(videos)})))}
-  parts.push(el('div',{},...[['all',L('الكل','All')],...VMODS.map(([v])=>[v,{'1A-H':'1A Horizontal','1A-V':'1A Vertical'}[v]||v])].map(([v,t])=>btn(t,async()=>{pick=v;await go(videos)},v===pick?'':'ghost'))));
+  parts.push(el('div',{},...[['all',L('الكل','All')],...VMODS.map(([v])=>[v,{'0':'Intro','1A-H':'1A Horizontal','1A-V':'1A Vertical'}[v]||v])].map(([v,t])=>btn(t,async()=>{pick=v;await go(videos)},v===pick?'':'ghost'))));
   for(const[m,label]of VMODS){if(pick!=='all'&&pick!==m)continue;const vs=list.filter(p=>p.module===m);
-    parts.push(el('h3',{},m.startsWith('1A')?`Module ${label}`:`Module ${m} · ${label}`));if(!vs.length)parts.push(mut(L('لسه مفيش فيديوهات','No videos yet')));
-    for(const p of vs)parts.push(card(el('h2',{},p.title),player(p),admin()&&btn(L('امسح','Delete'),async()=>{if(!confirm(L('متأكد؟','Sure?')))return;
+    parts.push(el('h3',{},(locked&&m!=='0'?'🔒 ':'')+(m==='0'?'👋 Introduction':m.startsWith('1A')?`Module ${label}`:`Module ${m} · ${label}`)));
+    if(locked&&m!=='0'){parts.push(mut(L('مقفول لحد تأكيد الاشتراك','Locked until your payment is confirmed')));continue}if(!vs.length)parts.push(mut(L('لسه مفيش فيديوهات','No videos yet')));
+    for(const p of vs)parts.push(card(player(p),admin()&&btn(L('امسح','Delete'),async()=>{if(!confirm(L('متأكد؟','Sure?')))return;
       if(p.files.length)await q(db.storage.from('files').remove(p.files.map(f=>f.path)));await q(db.from('posts').delete().eq('id',p.id));await go(videos)},'ghost')))}
   show(...parts)}
 

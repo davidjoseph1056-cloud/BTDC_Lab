@@ -6,7 +6,7 @@ const face=(c,t)=>{const x=document.createElement('canvas');x.width=x.height=192
 const shot=(label)=>{const x=document.createElement('canvas');x.width=640;x.height=400;const g=x.getContext('2d');g.fillStyle='#24344d';g.fillRect(0,0,640,400);g.fillStyle='#e8d9b5';for(const cx of[215,425]){g.beginPath();g.ellipse(cx,230,103,125,0,0,7);g.fill()}g.fillStyle='#fff';g.font='34px sans-serif';g.textAlign='center';g.fillText(label+' (demo)',320,55);return x.toDataURL('image/png')};
 const f=(name,size=2400000)=>({name,path:'demo/'+name,size});
 const sc={occlusion:9,contacts:8,margins:15,spee:9,wilson:8,placement:33};
-const people=[['s1','Mona','#d99a9a','👩‍⚕️',540,5,false],['s2','Ahmed','#9fc5e8','🧑‍⚕️',620,6,true],['s3','Omar','#a8d5a2','👨‍⚕️',210,2,false],['s4','Sara','#e9bc67','👩‍⚕️',90,1,false]].map(([id,name,c,i,points,done,perfect])=>({id,name,role:'student',avatar:face(c,i),celebrated:points,points,done,perfect}));
+const people=[['s1','Mona','#d99a9a','👩‍⚕️',540,5,false],['s2','Ahmed','#9fc5e8','🧑‍⚕️',620,6,true],['s3','Omar','#a8d5a2','👨‍⚕️',210,2,false],['s4','Sara','#e9bc67','👩‍⚕️',90,1,false]].map(([id,name,c,i,points,done,perfect])=>({id,name,role:'student',full_access:true,avatar:face(c,i),celebrated:points,points,done,perfect}));
 const T={
  profiles:[...people,{id:'adm',name:'Dr. David (demo)',role:'admin',celebrated:0},{id:'s5',name:'Youssef',role:'pending'}],
  cases:[{id:'c1',module:'1A',title:'Upper first molar crown',notes:'Vertical preparation. Design a full contour crown and check the contacts.',needs_q:true,deadline:day(3),files:[f('case01-upper.stl'),f('case01-lower.stl')],created_at:day(-9)},
@@ -26,7 +26,7 @@ const Q=t=>{let rows=()=>T[t]||[],tests=[],one=false,op=null;const o={
 const pts=()=>people.find(p=>p.id===uid)?.points||0;
 const RPC={board:()=>people.map(p=>({...p,pending:T.submissions.filter(s=>s.student===p.id&&s.status==='pending').length})),
  leaderboard:()=>[...people].sort((a,b)=>b.points-a.points),my_stats:()=>({points:pts(),goal:2000}),get_prize:()=>T.settings[0].prize,
- set_wrapped:()=>{},approve:({u})=>{T.profiles.find(p=>p.id===u).role='student'}};
+ set_wrapped:()=>{},set_access:({u,v})=>{T.profiles.find(p=>p.id===u).full_access=v},approve:({u})=>{T.profiles.find(p=>p.id===u).role='student'}};
 /* a tooth-like shape for the 3D viewer */
 const stl=k=>{const P=(u,v)=>{const a=u*2*Math.PI,b=v*Math.PI,cusp=b<1.1?1+.14*Math.cos(4*a)*Math.sin(b*2):1,r=(5-(b>2?(b-2)*1.6:0))*cusp;return[r*Math.sin(b)*Math.cos(a)+k,4.5*Math.cos(b)*cusp,r*.85*Math.sin(b)*Math.sin(a)]};
  let s='solid t\n';const n=60,m=40,tri=(a,b,c)=>{s+='facet normal 0 0 0\nouter loop\n'+[a,b,c].map(p=>'vertex '+p.join(' ')).join('\n')+'\nendloop\nendfacet\n'};
