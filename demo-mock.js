@@ -15,7 +15,7 @@ const T={
  messages:[{id:1,case_id:'c1',student:'s1',sender:'s1',body:'Should I keep a 1 mm cervical thickness?'},{id:2,case_id:'c1',student:'s1',sender:'adm',body:'Keep it thin and follow the margin line.'}],
  posts:[{id:'p1',kind:'video',module:'1A-H',title:'Horizontal preparation design',body:'',files:[f('demo.mp4')],created_at:day(-4)},{id:'p2',kind:'video',module:'1A-V',title:'Vertical preparation design',body:'',files:[f('demo.mp4')],created_at:day(-3)},
   {id:'p3',kind:'lesson',title:'Margin line checklist',body:'Five things to check before you export.',files:[],created_at:day(-2)},{id:'p4',kind:'news',title:'Friday session',body:'We start at 11:00. Bring your laptop.',files:[],created_at:day(-1)}],
- settings:[{id:1,goal:2000,prize:'You won FREE access to the "Single Crown on Implant" one-session module! 🎉'}]};
+ settings:[{id:1,goal:2000,prize:'You won a FREE ONLINE Single Crown on Implant module (one session)! 💻🎉'}]};
 let uid=null;
 const Q=t=>{let rows=()=>T[t]||[],tests=[],one=false,op=null;const o={
  select:()=>o,order:()=>o,eq:(k,v)=>(tests.push(x=>x[k]===v),o),single:()=>(one=true,o),
