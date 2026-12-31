@@ -51,5 +51,5 @@ login=function(up){
 const oldHome=home;home=async()=>{await oldHome();if(!admin())app.prepend(photoCard())};
 const oldSettings=window.settingsCard;settingsCard=()=>{const c=oldSettings();if(admin())c.append(photoCard());return c};
 const oldProfile=profile;profile=async id=>{await oldProfile(id);const p=await q(db.from('profiles').select('name,avatar').eq('id',id).single()),a=face(p);a.classList.add('big');app.querySelector('.card')?.prepend(a)};
-if(me&&me.role!=='pending')go(home);else if(!me&&app.querySelector('input[type=password]'))login();
+if(!me&&app.querySelector('input[type=password]'))login();
 })();

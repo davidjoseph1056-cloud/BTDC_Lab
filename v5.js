@@ -42,6 +42,7 @@ async function videos(){
 
 /* ---------- rank board ---------- */
 const LEVELS=[[0,'🌱','Prep Rookie'],[200,'🦷','Crown Crafter'],[500,'🌉','Bridge Builder'],[1000,'💎','Margin Master'],[1500,'🎨','Smile Designer'],[2000,'👑','Exocad Legend']];
+window.LEVELS=LEVELS;
 const level=p=>LEVELS.filter(l=>p>=l[0]).pop();
 const badges=s=>[s.done>=1&&'🎯',s.done>=5&&'🔥',s.perfect&&'📏'].filter(Boolean).join(' ');
 async function ranks(){
@@ -63,6 +64,8 @@ async function ranks(){
   if(!list.length)parts.push(mut(L('لسه مفيش طلبة','No candidates yet')));
   parts.push(card(el('h2',{},L('الشارات','Badges')),el('div',{},L('🎯 أول حالة متقيمة','🎯 First graded case')),el('div',{},L('🔥 5 حالات متقيمة','🔥 5 graded cases')),el('div',{},L('📏 درجة margins كاملة','📏 Perfect margins score')),
     mut(LEVELS.map(l=>`${l[1]} ${l[2]} ${l[0]}`).join(' · '))),btn(L('🔄 حدّث','🔄 Refresh'),()=>go(ranks),'ghost'));
+  if(admin())parts.push(card(el('h2',{},L('معاينة الاحتفال','Preview the celebration')),mut(L('بتشوف اللي الطالب هيشوفه. مش بتغير أي نقط.','See what candidates see. No points change.')),
+    btn(L('🎬 لقب جديد','🎬 New title'),()=>celebrate(150,540,goal),'ghost'),btn(L('🎁 الهدية الأخيرة','🎁 Final gift'),async()=>celebrate(1400,goal,goal,(await q(db.from('settings').select('*').single())).prize),'ghost')));
   show(...parts)}
 
 /* ---------- navigation ---------- */
