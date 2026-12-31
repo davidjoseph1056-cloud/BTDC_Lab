@@ -24,7 +24,7 @@ const l=add('div','lights',document.body),c=['#ff5a5f','#e9bc67','#3ddc84','#5aa
 for(let i=0;i<18;i++){const b=add('i','',l);b.style.setProperty('--c',c[i%4]);b.style.animationDelay=-(i%4)*.6+'s'}
 for(let i=0;i<22;i++){const s=add('span','snow',document.body);s.textContent=i%3?'•':'❄';s.style.cssText=`left:${(i*37+5)%98}%;font-size:${10+i%4*4}px;animation-duration:${11+i%6*3}s;animation-delay:-${i*1.7}s`}
 const bell="<svg viewBox='0 0 40 44' width='100%'><path d='M20 0v7' stroke='#e9bc67' stroke-width='2'/><path d='M20 6c-9 0-11 9-11 16 0 6-3 8-5 11h32c-2-3-5-5-5-11 0-7-2-16-11-16z' fill='#e9bc67'/><circle cx='20' cy='37' r='4' fill='#c8963c'/><path d='M20 8c-6-6-12-1-7 2zm0 0c6-6 12-1 7 2z' fill='#d9484f'/></svg>";
-for(const[x,len,d]of[[4,14,0],[17,4,.7],[79,4,.3],[91,14,1]]){const b=add('div','bell',document.body);b.innerHTML=bell;b.style.cssText=`left:${x}%;top:${len}px;animation-delay:-${d}s`}
+for(const[x,len,d]of[[2,16,0],[10,4,.7],[84,4,.3],[91,18,1]]){const b=add('div','bell',document.body);b.innerHTML=bell;b.style.cssText=`left:${x}%;top:${len}px;animation-delay:-${d}s`}
 const g=document.createElement('div');g.className='greet';g.textContent='🎄 Happy New Year 2027 ✨';document.querySelector('main').before(g);
 
 /* Very quiet music box: "Deck the Halls" (traditional, public domain), synthesised here. */
