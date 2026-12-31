@@ -11,14 +11,41 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:130px;z-ind
 .lights i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:twinkle 2.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.35}}
 .float{display:none}
+.music{position:fixed;left:8px;bottom:8px;z-index:4;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#0f1d31cc;border:1px solid #27384f;font-size:16px;opacity:.8}
 .greet{position:relative;z-index:1;text-align:center;color:#e9bc67;font-weight:700;padding:14px 8px 0;direction:ltr}
 .snow{position:fixed;top:-20px;color:#fff;opacity:.5;pointer-events:none;z-index:0;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(30px,108vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
-@media print{.lights,.greet,.snow{display:none}}`;document.head.append(st);
+@media print{.lights,.greet,.snow,.music{display:none}}`;document.head.append(st);
 const add=(tag,cls,parent)=>{const e=document.createElement(tag);e.className=cls;parent.append(e);return e};
 const l=add('div','lights',document.body),c=['#ff5a5f','#e9bc67','#3ddc84','#5aa9ff'];
 for(let i=0;i<18;i++){const b=add('i','',l);b.style.setProperty('--c',c[i%4]);b.style.animationDelay=-(i%4)*.6+'s'}
 for(let i=0;i<22;i++){const s=add('span','snow',document.body);s.textContent=i%3?'•':'❄';s.style.cssText=`left:${(i*37+5)%98}%;font-size:${10+i%4*4}px;animation-duration:${11+i%6*3}s;animation-delay:-${i*1.7}s`}
 const g=document.createElement('div');g.className='greet';g.textContent='🎄 Happy New Year 2027 ✨';document.querySelector('main').before(g);
+
+/* Very quiet music box: "Deck the Halls" (traditional, public domain), synthesised here. */
+const F={B3:246.9,C4:261.6,D4:293.7,E4:329.6,F4:349.2,Fs:370,G4:392,A4:440,B4:493.9,C5:523.3};
+const notes=t=>t.split(' ').map(x=>{const[n,d]=x.split(':');return[F[n],Number(d||1)]});
+const A='G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2';
+const B='D4:1.5 E4:.5 F4 D4 E4:1.5 F4:.5 G4 D4 E4:.5 Fs:.5 G4 A4:.5 B4:.5 C5 B4 A4 G4:2';
+const tune=notes([A,A,B,A].join(' '));
+let on=true;try{on=localStorage.getItem('music')!=='0'}catch(e){}
+let ctx,out,i=0,next=0,recording=0;
+const mb=document.createElement('button');mb.type='button';mb.className='music';mb.setAttribute('aria-label','Music');document.body.append(mb);
+const paint=()=>mb.textContent=on?'🎵':'🔇';paint();
+/* Silent while a video is open, a voice note plays, the mic records, or the app is in the background. */
+const busy=()=>document.hidden||recording>0||!!document.querySelector('.vwrap')||[...document.querySelectorAll('audio,video')].some(m=>!m.paused&&!m.muted);
+function tick(){if(!ctx)return;const quiet=!on||busy();out.gain.setTargetAtTime(quiet?0:.025,ctx.currentTime,.05);
+  if(quiet){next=ctx.currentTime+.3;return}
+  while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.42,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*2;
+    g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(1,next+.02);g.gain.exponentialRampToValueAtTime(.001,next+len*1.4);
+    o.connect(g).connect(out);o.start(next);o.stop(next+len*1.5);next+=len;i=(i+1)%tune.length;if(!i)next+=6}}
+function start(){if(ctx){if(ctx.state==='suspended')ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C||!on)return;
+  ctx=new C();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);next=ctx.currentTime+.3;setInterval(tick,150);ctx.resume()}
+for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,start,true);
+mb.onclick=()=>{on=!on;try{localStorage.setItem('music',on?'1':'0')}catch(e){}paint();start();tick()};
+const md=navigator.mediaDevices;
+if(md&&md.getUserMedia){const get=md.getUserMedia.bind(md);md.getUserMedia=async c=>{const st=await get(c);recording++;tick();
+  const t=st.getAudioTracks()[0];if(!t){recording--;return st}
+  let done=false;const end=()=>{if(!done){done=true;recording--}},stop=t.stop.bind(t);t.stop=()=>{end();stop()};t.addEventListener('ended',end);return st}}
 })();
