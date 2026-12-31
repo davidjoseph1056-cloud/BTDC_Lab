@@ -8,6 +8,7 @@ const css=el('style');css.textContent=`.video{width:100%;aspect-ratio:16/9;heigh
 .wm{position:absolute;right:8px;bottom:6px;max-width:92%;overflow:hidden;pointer-events:none;color:#fff;opacity:.45;font-size:11px;text-shadow:0 0 3px #000;direction:ltr;white-space:nowrap}
 .vbar{display:flex;gap:8px;align-items:center}.vbar input{flex:1;margin:0;padding:0}
 .vwrap.full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;justify-content:center;padding:8px}body.vfull main{z-index:60}
+.vbar .gear{white-space:nowrap;font-size:14px}.speeds{display:flex;flex-direction:column;gap:4px;width:130px;margin:6px 0 0 auto;direction:ltr}.speeds[hidden]{display:none}.speeds button{margin:0;padding:8px}
 .tile{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px}.tile span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);color:#10192a;font-size:22px}.tile b{flex:1}
 .yt{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .speeds{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.speeds button{padding:4px 10px;margin:2px 0;font-size:13px}
@@ -30,12 +31,13 @@ function guard(media,video){
     seek.oninput=()=>{if(video.duration)video.currentTime=seek.value/1000*video.duration};
     const hide=()=>{if(!wrap.isConnected){document.removeEventListener('visibilitychange',hide);return}if(document.hidden)video.pause()};document.addEventListener('visibilitychange',hide);
     bar.append(play,seek,time);
-    const rates=video.rates||[1,1.25,1.5,1.7,2],speeds=el('div',{className:'speeds',dir:'ltr'});let rate=Number(localStorage.getItem('rate'))||1;
+    const rates=video.rates||[1,1.25,1.5,1.7,2];let rate=1;try{rate=Number(localStorage.getItem('rate'))||1}catch(e){}
     if(!rates.includes(rate))rate=1;
+    const gear=el('button',{type:'button',className:'gear','aria-label':'Speed'}),menu=el('div',{className:'speeds',hidden:true});
     const use=()=>{if(video.setRate)video.setRate(rate);else video.playbackRate=rate};
-    const paint=()=>speeds.querySelectorAll('button').forEach(b=>b.classList.toggle('ghost',Number(b.dataset.r)!==rate));
-    for(const r of rates){const b=el('button',{type:'button'},r+'×');b.dataset.r=r;b.onclick=()=>{rate=r;try{localStorage.setItem('rate',r)}catch(e){}use();paint()};speeds.append(b)}
-    paint();const onPlay=video.onplay;video.onplay=()=>{onPlay();use()};wrap.append(speeds)}
+    const paint=()=>{gear.textContent='⚙️ '+rate+'×';menu.querySelectorAll('button').forEach(b=>b.textContent=(Number(b.dataset.r)===rate?'✓ ':'')+b.dataset.r+'×')};
+    for(const r of rates){const b=el('button',{type:'button',className:'ghost'});b.dataset.r=r;b.onclick=()=>{rate=r;try{localStorage.setItem('rate',r)}catch(e){}use();paint();menu.hidden=true};menu.append(b)}
+    gear.onclick=()=>menu.hidden=!menu.hidden;paint();const onPlay=video.onplay;video.onplay=()=>{onPlay();use()};bar.append(gear);wrap.append(menu)}
   const full=el('button',{type:'button'},'⛶');
   full.onclick=()=>document.body.classList.toggle('vfull',wrap.classList.toggle('full'));bar.append(full);
   wrap.insertBefore(bar,stage.nextSibling);wrap.oncontextmenu=e=>e.preventDefault();return wrap}
