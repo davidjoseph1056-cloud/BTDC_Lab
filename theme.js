@@ -11,16 +11,20 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:130px;z-ind
 .lights i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:twinkle 2.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.35}}
 .float{display:none}
+.bell{position:fixed;width:26px;z-index:0;pointer-events:none;transform-origin:50% 0;animation:swing 2.8s ease-in-out infinite alternate;opacity:.85}
+@keyframes swing{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
 .music{position:fixed;left:8px;bottom:8px;z-index:4;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#0f1d31cc;border:1px solid #27384f;font-size:16px;opacity:.8}
 .greet{position:relative;z-index:1;text-align:center;color:#e9bc67;font-weight:700;padding:14px 8px 0;direction:ltr}
 .snow{position:fixed;top:-20px;color:#fff;opacity:.5;pointer-events:none;z-index:0;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(30px,108vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
-@media print{.lights,.greet,.snow,.music{display:none}}`;document.head.append(st);
+@media (prefers-reduced-motion:reduce){.snow{display:none}.lights i,.bell{animation:none}}
+@media print{.lights,.greet,.snow,.bell,.music{display:none}}`;document.head.append(st);
 const add=(tag,cls,parent)=>{const e=document.createElement(tag);e.className=cls;parent.append(e);return e};
 const l=add('div','lights',document.body),c=['#ff5a5f','#e9bc67','#3ddc84','#5aa9ff'];
 for(let i=0;i<18;i++){const b=add('i','',l);b.style.setProperty('--c',c[i%4]);b.style.animationDelay=-(i%4)*.6+'s'}
 for(let i=0;i<22;i++){const s=add('span','snow',document.body);s.textContent=i%3?'•':'❄';s.style.cssText=`left:${(i*37+5)%98}%;font-size:${10+i%4*4}px;animation-duration:${11+i%6*3}s;animation-delay:-${i*1.7}s`}
+const bell="<svg viewBox='0 0 40 44' width='100%'><path d='M20 0v7' stroke='#e9bc67' stroke-width='2'/><path d='M20 6c-9 0-11 9-11 16 0 6-3 8-5 11h32c-2-3-5-5-5-11 0-7-2-16-11-16z' fill='#e9bc67'/><circle cx='20' cy='37' r='4' fill='#c8963c'/><path d='M20 8c-6-6-12-1-7 2zm0 0c6-6 12-1 7 2z' fill='#d9484f'/></svg>";
+for(const[x,len,d]of[[4,14,0],[17,4,.7],[79,4,.3],[91,14,1]]){const b=add('div','bell',document.body);b.innerHTML=bell;b.style.cssText=`left:${x}%;top:${len}px;animation-delay:-${d}s`}
 const g=document.createElement('div');g.className='greet';g.textContent='🎄 Happy New Year 2027 ✨';document.querySelector('main').before(g);
 
 /* Very quiet music box: "Deck the Halls" (traditional, public domain), synthesised here. */
@@ -39,7 +43,9 @@ function tick(){if(!ctx)return;const quiet=!on||busy();out.gain.setTargetAtTime(
   if(quiet){next=ctx.currentTime+.3;return}
   while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.42,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*2;
     g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(1,next+.02);g.gain.exponentialRampToValueAtTime(.001,next+len*1.4);
-    o.connect(g).connect(out);o.start(next);o.stop(next+len*1.5);next+=len;i=(i+1)%tune.length;if(!i)next+=6}}
+    o.connect(g).connect(out);o.start(next);o.stop(next+len*1.5);
+    const h=ctx.createOscillator(),hg=ctx.createGain();h.frequency.value=f*2*2.76;hg.gain.setValueAtTime(.22,next);hg.gain.exponentialRampToValueAtTime(.001,next+.5);h.connect(hg).connect(out);h.start(next);h.stop(next+.55);
+    if(i%4===0)for(const[k,hz]of[3136,3729,4186].entries()){const j=ctx.createOscillator(),jg=ctx.createGain(),at=next+k*.045;j.frequency.value=hz;jg.gain.setValueAtTime(.12,at);jg.gain.exponentialRampToValueAtTime(.001,at+.18);j.connect(jg).connect(out);j.start(at);j.stop(at+.2)}next+=len;i=(i+1)%tune.length;if(!i)next+=6}}
 function start(){if(ctx){if(ctx.state==='suspended')ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C||!on)return;
   ctx=new C();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);next=ctx.currentTime+.3;setInterval(tick,150);ctx.resume()}
 for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,start,true);
