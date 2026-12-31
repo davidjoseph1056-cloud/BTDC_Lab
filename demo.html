@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTDC Lab · Demo</title>
+<style>
+:root{--bg:#07111f;--card:#0f1d31;--ink:#f3f1ea;--mut:#a9b4c4;--gold:#e9bc67;--line:#27384f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 14px 50px}h1{color:var(--gold);margin:0 0 8px}h2{font-size:18px;margin:4px 0}h3{color:var(--gold);margin:18px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.mut{color:var(--mut);font-size:14px}.pre{white-space:pre-wrap}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid var(--gold);background:var(--gold);color:#10192a;padding:8px 14px;margin:4px 0 4px 6px}
+button.ghost{background:none;color:var(--gold)}button:disabled{opacity:.5}
+input,textarea,select{font:inherit;width:100%;background:#091526;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;margin:4px 0 8px}
+input[type=checkbox]{width:auto;margin-left:8px}
+.bar{height:18px;background:#091526;border-radius:20px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:linear-gradient(90deg,#b9853a,#ffe2a1);transition:width 1s}
+.gift{font-size:84px;text-align:center;cursor:pointer;animation:shake 1.2s infinite}@keyframes shake{20%{transform:rotate(-9deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(0)}}
+.pop{animation:pop .7s;text-align:center;font-size:22px;color:var(--gold)}@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.15)}}
+iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+</style><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#07111f"><link rel="stylesheet" href="extra.css"></head><body><main><h1>BTDC Lab</h1><div id="app">بيحمّل…</div></main>
+<script src="demo-mock.js"></script>
+
+<script src="extra.js"></script>
+<script>
+const MODS=[['1A','Posterior crowns'],['1B','Anterior crowns'],['2A','Anterior bridges'],['2B','Posterior bridges'],['3A','Inlay / Onlay'],['3B','Endocrown / Overlay'],['4','Digital Smile Design'],['F','Final case']];
+const CRIT=[['occlusion','Occlusion',10],['contacts','Contacts',10],['margins','Margins',20],['spee','Curve of Spee',10],['wilson','Curve of Wilson',10],['placement','Tooth placement',40]];
+const app=document.getElementById('app');let db,me,view=()=>home();
+function el(t,a,...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a||{}))n in e?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null&&x!==false));return e}
+const card=(...k)=>el('div',{className:'card'},...k), mut=t=>el('p',{className:'mut'},t);
+const btn=(t,f,c)=>el('button',{type:'button',className:c||'',onclick:async e=>{const b=e.target;b.disabled=true;try{await f()}catch(x){alert(x.message||x)}b.disabled=false}},t);
+const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
+const go=f=>{view=f;return f().then(()=>scrollTo(0,0)).catch(x=>alert(x.message||x))};
+const show=(...n)=>app.replaceChildren(...n.filter(Boolean));
+const admin=()=>me.role==='admin';
+
+async function upload(folder,list){const out=[];for(const f of list){
+  if(f.size>50*1024*1024)throw Error(f.name+' أكبر من 50 MB');
+  const ext=(f.name.match(/\.[a-z0-9]+$/i)||[''])[0], path=folder+'/'+crypto.randomUUID()+ext;
+  await q(db.storage.from('files').upload(path,f,{contentType:'application/octet-stream'}));
+  out.push({name:f.name,path,size:f.size})}return out}
+function files(list){const box=el('div');for(const f of list){
+  const row=el('div',{},el('span',{className:'mut',dir:'ltr'},f.name+' ('+(f.size/1048576).toFixed(1)+' MB) '),
+  btn('تحميل',async()=>{const d=await q(db.storage.from('files').createSignedUrl(f.path,600,{download:f.name}));location.href=d.signedUrl},'ghost'));
+  if(/\.html?$/i.test(f.name))row.append(btn('عرض',async()=>{const blob=await q(db.storage.from('files').download(f.path));
+    const fr=el('iframe',{sandbox:'allow-scripts'});fr.srcdoc=await blob.text();row.append(fr)},'ghost'));
+  box.append(row)}return box}
+const picker=()=>el('input',{type:'file',multiple:true,accept:'.html,.htm,.stl,.zip,.pdf,.jpg,.jpeg,.png'});
+const sum=s=>Object.values(s.scores||{}).reduce((a,b)=>a+Number(b),0);
+
+function submission(s,c,name){
+  const st={pending:'⏳ مستني التقييم',graded:'✅ اتقيّم',remake:'🔁 مطلوب remake'}[s.status];
+  const box=card(el('h2',{},(name?name+' · ':'')+(c?c.title:'Extra case: '+s.title)),mut(st+' · '+new Date(s.created_at).toLocaleString('ar-EG')),s.note&&el('p',{className:'pre'},s.note),files(s.files));
+  if(s.status==='graded'){ if(c){CRIT.forEach(([k,l,m])=>box.append(el('div',{dir:'ltr'},`${l}: ${s.scores[k]??0}/${m}`)));if(c.needs_q)box.append(el('div',{},`الأسئلة: ${s.qscore??0}/100`));box.append(el('h2',{},'المجموع: '+(sum(s)+(c.needs_q?(s.qscore||0):0))))}else box.append(el('h2',{},'+100 نقطة'))}
+  if(s.comment)box.append(el('p',{className:'pre'},'💬 '+s.comment));
+  if(admin()){
+    const ins={},form=el('div');
+    if(c){for(const[k,l,m]of[...CRIT,...(c.needs_q?[['q','الأسئلة',100]]:[])]){ins[k]=el('input',{type:'number',min:0,max:m,value:(k==='q'?s.qscore:s.scores[k])??''});form.append(el('label',{},`${l} (من ${m})`,ins[k]))}}
+    const com=el('textarea',{value:s.comment,placeholder:'comment للطالب'});
+    const save=async status=>{const scores={};let qs=null;
+      for(const[k,i]of Object.entries(ins)){if(status!=='graded')break;const v=i.value===''?NaN:Number(i.value);if(!(v>=0&&v<=Number(i.max)))throw Error('اكتب كل الدرجات في الحدود');k==='q'?qs=v:scores[k]=v}
+      await q(db.from('submissions').update({status,scores,qscore:qs,comment:com.value}).eq('id',s.id));await go(view)};
+    form.append(com,btn(c?'احفظ التقييم':'اعتمد (+100)',()=>save('graded')),btn('اطلب remake',()=>save('remake'),'ghost'));box.append(form)}
+  return box}
+
+async function thread(c,student){
+  const list=await q(db.from('messages').select('*').eq('case_id',c.id).eq('student',student).order('created_at'));
+  const t=el('textarea',{placeholder:admin()?'ردك':'اسأل الدكتور قبل ما تصمم'});
+  return card(el('h2',{},'الأسئلة'),...list.map(m=>el('p',{className:'pre'},(m.sender===student?'🧑‍🎓 ':'👨‍⚕️ ')+m.body)),t,
+    btn('ابعت',async()=>{if(!t.value.trim())return;await q(db.from('messages').insert({case_id:c.id,student,body:t.value.trim()}));await go(view)}))}
+
+async function caseView(c,student){
+  const subs=await q(db.from('submissions').select('*').eq('case_id',c.id).eq('student',student).order('created_at',{ascending:false}));
+  const parts=[btn('→ رجوع',()=>go(admin()?()=>profile(student):home),'ghost'),card(el('h2',{},c.module+' · '+c.title),el('p',{className:'pre'},c.notes),files(c.files)),await thread(c,student)];
+  if(!admin()){const f=picker(),n=el('textarea',{placeholder:'ملاحظاتك للدكتور'});
+    parts.push(card(el('h2',{},'سلّم الـ design (HTML + STL)'),f,n,btn('ابعت للدكتور',async()=>{
+      const a=[...f.files];if(!a.some(x=>/\.html?$/i.test(x.name))||!a.some(x=>/\.stl$/i.test(x.name)))throw Error('لازم ملف HTML وملف STL على الأقل');
+      const up=await upload('subs/'+me.id,a);await q(db.from('submissions').insert({case_id:c.id,note:n.value,files:up}));await go(view)})))}
+  show(...parts,...subs.map(s=>submission(s,c)))}
+
+async function caseList(student){
+  const cases=await q(db.from('cases').select('*').order('created_at'));
+  const subs=await q(db.from('submissions').select('*').eq('student',student).order('created_at',{ascending:false}));
+  const out=[];
+  for(const[m,label]of MODS){const cs=cases.filter(c=>c.module===m);out.push(el('h3',{},`Module ${m} · ${label}`));
+    if(!cs.length)out.push(mut('لسه مفيش حالات'));
+    for(const c of cs){const s=subs.find(x=>x.case_id===c.id);
+      out.push(card(el('h2',{},c.title),mut(s?{pending:'⏳ مستني التقييم',graded:'✅ '+(sum(s)+(c.needs_q?s.qscore||0:0))+' نقطة',remake:'🔁 remake'}[s.status]:'لسه ماتسلمتش'),btn('افتح',()=>go(()=>caseView(c,student)))))}}
+  out.push(el('h3',{},'Extra cases (+100)'),...subs.filter(s=>!s.case_id).map(s=>submission(s,null)));
+  return out}
+
+async function home(){
+  if(admin())return dashboard();
+  const st=await q(db.rpc('my_stats')),won=st.points>=st.goal;
+  const prize=el('div');
+  if(won){const g=el('div',{className:'gift',onclick:async()=>{const t=await q(db.rpc('get_prize'));prize.replaceChildren(el('div',{className:'pop'},'🎉🎊 '+t+' 🎊🎉'))}},'🎁');prize.append(g)}
+  const title=el('input',{placeholder:'اسم الحالة'}),f=picker();
+  show(card(el('h2',{},'أهلاً '+me.name),el('div',{className:'bar'},el('i',{style:`width:${Math.min(100,st.points/st.goal*100)}%`})),
+    el('p',{},`${st.points} / ${st.goal} نقطة ${won?'· افتح العلبة!':'· فيه مفاجأة مستنياك 🎁'}`),prize),
+    ...await caseList(me.id),
+    card(el('h2',{},'ارفع extra case'),title,f,btn('ابعت',async()=>{const a=[...f.files];
+      if(!title.value.trim()||!a.some(x=>/\.html?$/i.test(x.name)))throw Error('اكتب اسم الحالة وارفع ملف HTML');
+      const up=await upload('subs/'+me.id,a);await q(db.from('submissions').insert({title:title.value.trim(),files:up}));await go(view)})),settingsCard())}
+
+async function profile(id){
+  const p=await q(db.from('profiles').select('*').eq('id',id).single());
+  const name=el('input',{value:p.name});
+  show(btn('→ كل الطلبة',()=>go(home),'ghost'),card(el('h2',{},p.name),name,btn('غيّر الاسم',async()=>{await q(db.from('profiles').update({name:name.value}).eq('id',id));await go(view)})),...await caseList(id))}
+
+async function dashboard(){
+  const students=await q(db.rpc('board')),waiting=await q(db.from('profiles').select('*').eq('role','pending')),st=await q(db.from('settings').select('*').single());
+  const mod=el('select',{},...MODS.map(([v,l])=>el('option',{value:v},v+' · '+l))),title=el('input',{placeholder:'عنوان الحالة'}),notes=el('textarea',{placeholder:'تفاصيل وملاحظات الحالة'}),nq=el('input',{type:'checkbox'}),f=picker();
+  const goal=el('input',{type:'number',value:st.goal}),prize=el('input',{value:st.prize}),tok=el('input',{type:'password',value:st.bot_token||'',placeholder:'Telegram bot token'});
+  show(waiting.length&&el('h3',{},'🔔 مستنيين موافقتك'),...waiting.map(w=>card(el('h2',{},w.name),btn('وافق',async()=>{await q(db.rpc('approve',{u:w.id}));await go(view)}))),el('h3',{},'الطلبة'),...students.map(s=>card(el('h2',{},s.name),mut(`${s.points} / ${st.goal} نقطة`+(s.pending?` · 🔔 ${s.pending} مستني تقييم`:'')),btn('البروفايل',()=>go(()=>profile(s.id))))),
+    card(el('h2',{},'ارفع حالة جديدة'),mod,title,notes,el('label',{},nq,'الحالة دي محتاجة يسأل أسئلة (+100)'),f,btn('انشر للطلبة',async()=>{
+      if(!title.value.trim())throw Error('اكتب عنوان');const up=await upload('cases',[...f.files]);
+      await q(db.from('cases').insert({module:mod.value,title:title.value.trim(),notes:notes.value,needs_q:nq.checked,files:up}));await go(view)})),
+    card(el('h2',{},'إعدادات الجايزة والإشعارات'),el('label',{},'النقط المطلوبة',goal),el('label',{},'رسالة الجايزة',prize),tok,btn('احفظ',async()=>{await q(db.from('settings').update({goal:+goal.value,prize:prize.value,bot_token:tok.value||null}).eq('id',1));await go(view)})),
+    settingsCard())}
+
+function settingsCard(){const t=el('input',{value:me.telegram||'',dir:'ltr',placeholder:'Telegram chat ID'});
+  return card(el('h2',{},'حسابي'),mut('عشان تجيلك الإشعارات: اضغط Start على بوت الكورس، واكتب رقم الـ ID بتاعك هنا.'),t,
+    btn('احفظ',async()=>{await q(db.from('profiles').update({telegram:t.value.trim()}).eq('id',me.id));me.telegram=t.value.trim();alert('اتحفظ')}),
+    btn('خروج',async()=>{await db.auth.signOut();location.reload()},'ghost'))}
+
+function login(up){
+  const n=el('input',{placeholder:'اسمك بالكامل'}),e=el('input',{type:'email',placeholder:'Email',dir:'ltr'}),p=el('input',{type:'password',placeholder:up?'Password (8 حروف على الأقل)':'Password',dir:'ltr'});
+  show(card(el('h2',{},up?'حساب جديد':'دخول'),up&&n,e,p,btn(up?'سجّل':'دخول',async()=>{const email=e.value.trim(),password=p.value;
+    if(up){if(!n.value.trim())throw Error('اكتب اسمك');if(password.length<8)throw Error('الـ password لازم 8 حروف على الأقل');
+      const d=await q(db.functions.invoke('signup',{body:{name:n.value.trim(),email,password},headers:{Authorization:'Bearer '+CFG.anon}}));
+      if(d.error)throw Error(d.error)}
+    await q(db.auth.signInWithPassword({email,password}));
+    await boot()}),
+    btn(up?'عندي حساب':'حساب جديد (Sign up)',async()=>login(!up),'ghost')))}
+async function boot(){
+  if(!window.supabase||CFG.url.startsWith('PASTE'))return show(card('لسه محتاج تحط بيانات Supabase في config.js'));
+  db=db||window.supabase.createClient(CFG.url,CFG.key);
+  const{data:{session}}=await db.auth.getSession();if(!session)return login();
+  me=await q(db.from('profiles').select('*').eq('id',session.user.id).single());me.email=session.user.email;
+  if(me.role==='pending')return show(card(el('h2',{},'أهلاً '+me.name),el('p',{},'حسابك اتعمل ✅ مستني موافقة الدكتور.'),btn('حدّث',boot),btn('خروج',async()=>{await db.auth.signOut();location.reload()},'ghost')));
+  await go(home)}
+boot().catch(x=>show(card('حصلت مشكلة: '+x.message)));
+</script>
+<script src="v3.js"></script>
+<script src="v4.js"></script><script src="v5.js"></script><script src="v6.js"></script><script src="v7.js"></script><script src="demo-tour.js"></script></body></html>
