@@ -2,13 +2,13 @@
 const L=(a,e)=>document.documentElement.lang==='en'?e:a;
 const css=document.createElement('style');css.textContent='#side{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:#0b1728;border-right:1px solid var(--line);padding:12px;z-index:5}#side button,#nav button{font-size:14px}#side button{display:block;width:100%;margin:4px 0;text-align:start}body.adm{padding-left:220px}#menu{display:none;position:fixed;left:10px;bottom:12px;z-index:6}#nav{display:flex;gap:4px;flex-wrap:wrap;position:relative;z-index:1}@media(max-width:800px){body.adm{padding-left:0}#side{display:none}#side.open{display:block}#menu{display:block}}';document.head.append(css);
 const box=id=>{let e=document.getElementById(id);if(!e){e=el('div',{id});id==='nav'?app.before(e):document.body.append(e)}return e};
-const students=()=>q(db.rpc('board'));
+const students=async()=>{const[l,p]=await Promise.all([q(db.rpc('board')),q(db.from('profiles').select('id,avatar'))]);return l.map(x=>({...x,avatar:p.find(y=>y.id===x.id)?.avatar}))};
 async function side(active){
   document.body.classList.add('adm');const s=box('side'),list=await students();
   if(!document.getElementById('menu'))document.body.append(el('button',{id:'menu',type:'button',onclick:()=>box('side').classList.toggle('open')},L('☰ الطلبة','☰ Students')));
   const item=(t,f,on)=>btn(t,async()=>{s.classList.remove('open');await go(f)},on?'':'ghost');
   s.replaceChildren(item(L('🏠 الرئيسية','🏠 Home'),dashboard),item(L('📤 حالة للكل','📤 Case for everyone'),newCase),item(L('📚 المكتبة','📚 Library'),()=>posts('lesson')),item(L('📢 الإعلانات','📢 Announcements'),()=>posts('news')),item(L('⚙️ الإعدادات','⚙️ Settings'),settings),pushBtn(),
-    el('h3',{},L('الطلبة','Candidates')),...list.map(x=>item(x.name+(x.pending?' 🔔'+x.pending:''),()=>profile(x.id),x.id===active)))}
+    el('h3',{},L('الطلبة','Candidates')),...list.map(x=>{const b=item(x.name+(x.pending?' 🔔'+x.pending:''),()=>profile(x.id),x.id===active);b.prepend(face(x));return b}))}
 const oldProfile=profile;profile=async id=>{await oldProfile(id);app.querySelector('button.ghost')?.remove();await side(id)};
 dashboard=async function(){
   const list=await students(),wait=await q(db.from('profiles').select('*').eq('role','pending'));

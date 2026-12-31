@@ -17,10 +17,11 @@ function player(p){const box=el('div'),f=p.files[0],link=(p.body.match(/https:\/
     box.append(el('a',{href:link,target:'_blank',rel:'noopener',style:'color:var(--gold)'},L('افتح اللينك','Open link')))}
   return box}
 let pick='all';
+const VMODS=[['1A-H','1A · Horizontal preparation'],['1A-V','1A · Vertical preparation'],...MODS.filter(([m])=>m!=='1A'&&m!=='F')];
 async function videos(){
   const list=await q(db.from('posts').select('*').eq('kind','video').order('created_at'));
   const parts=[el('h3',{},L('🎬 فيديوهات الشرح','🎬 Module videos'))];
-  if(admin()){const mod=el('select',{},...MODS.map(([v,l])=>el('option',{value:v},v+' · '+l))),title=el('input',{placeholder:L('عنوان الفيديو','Video title')}),
+  if(admin()){const mod=el('select',{},...VMODS.map(([v,l])=>el('option',{value:v},l.startsWith('1A')?l:v+' · '+l))),title=el('input',{placeholder:L('عنوان الفيديو','Video title')}),
       url=el('input',{type:'url',dir:'ltr',placeholder:'YouTube / Google Drive link'}),file=el('input',{type:'file',accept:'video/*'});
     if(pick!=='all')mod.value=pick;
     parts.push(card(el('h2',{},L('ضيف فيديو','Add a video')),mod,title,url,el('label',{},L('أو ارفع ملف (أقصى 50 MB)','Or upload a file (50 MB max)'),file),btn(L('انشر الفيديو','Publish video'),async()=>{
@@ -32,9 +33,9 @@ async function videos(){
         const path='cases/videos/'+crypto.randomUUID()+((f.name.match(/\.[a-z0-9]+$/i)||['.mp4'])[0]);
         await q(db.storage.from('files').upload(path,f,{contentType:f.type||'video/mp4'}));up.push({name:f.name,path,size:f.size})}
       await q(db.from('posts').insert({kind:'video',module:mod.value,title:title.value.trim(),body:f?'':u,files:up}));pick=mod.value;await go(videos)})))}
-  parts.push(el('div',{},...[['all',L('الكل','All')],...MODS.map(([v])=>[v,v])].map(([v,t])=>btn(t,async()=>{pick=v;await go(videos)},v===pick?'':'ghost'))));
-  for(const[m,label]of MODS){if(pick!=='all'&&pick!==m)continue;const vs=list.filter(p=>p.module===m);
-    parts.push(el('h3',{},`Module ${m} · ${label}`));if(!vs.length)parts.push(mut(L('لسه مفيش فيديوهات','No videos yet')));
+  parts.push(el('div',{},...[['all',L('الكل','All')],...VMODS.map(([v])=>[v,{'1A-H':'1A Horizontal','1A-V':'1A Vertical'}[v]||v])].map(([v,t])=>btn(t,async()=>{pick=v;await go(videos)},v===pick?'':'ghost'))));
+  for(const[m,label]of VMODS){if(pick!=='all'&&pick!==m)continue;const vs=list.filter(p=>p.module===m);
+    parts.push(el('h3',{},m.startsWith('1A')?`Module ${label}`:`Module ${m} · ${label}`));if(!vs.length)parts.push(mut(L('لسه مفيش فيديوهات','No videos yet')));
     for(const p of vs)parts.push(card(el('h2',{},p.title),player(p),admin()&&btn(L('امسح','Delete'),async()=>{if(!confirm(L('متأكد؟','Sure?')))return;
       if(p.files.length)await q(db.storage.from('files').remove(p.files.map(f=>f.path)));await q(db.from('posts').delete().eq('id',p.id));await go(videos)},'ghost')))}
   show(...parts)}
@@ -55,9 +56,9 @@ async function ranks(){
     parts.push(card(el('h2',{},`${lv[1]} ${lv[2]} · #${mine.rank}`),el('p',{},msg),next&&mut(L(`المستوى الجاي ${next[1]} ${next[2]} عند ${next[0]} نقطة`,`Next level ${next[1]} ${next[2]} at ${next[0]} points`))))}
   const top=list.filter(s=>s.points>0).slice(0,3);
   if(top.length)parts.push(el('div',{className:'podium',dir:'ltr'},...[1,0,2].map(i=>{const s=top[i];if(!s)return el('div');
-    return el('div',{className:'step p'+(i+1)},el('span',{className:'medal'},['🥇','🥈','🥉'][s.rank-1]||'🏅'),el('b',{},s.name),el('div',{},s.points+' pts'),el('div',{},level(s.points)[1]))})));
+    return el('div',{className:'step p'+(i+1)},el('span',{className:'medal'},['🥇','🥈','🥉'][s.rank-1]||'🏅'),face(s),el('b',{},s.name),el('div',{},s.points+' pts'),el('div',{},level(s.points)[1]))})));
   for(const s of list){const lv=level(s.points);
-    parts.push(el('div',{className:'card row'+(s.id===me.id?' mine':'')},el('b',{},'#'+s.rank),el('div',{className:'grow'},el('div',{},`${lv[1]} ${s.name} ${badges(s)}`),mut(`${lv[2]} · ${s.points} `+L('نقطة','points')),
+    parts.push(el('div',{className:'card row'+(s.id===me.id?' mine':'')},el('b',{},'#'+s.rank),face(s),el('div',{className:'grow'},el('div',{},`${lv[1]} ${s.name} ${badges(s)}`),mut(`${lv[2]} · ${s.points} `+L('نقطة','points')),
       el('div',{className:'bar'},el('i',{style:`width:${Math.min(100,s.points/goal*100)}%`})))))}
   if(!list.length)parts.push(mut(L('لسه مفيش طلبة','No candidates yet')));
   parts.push(card(el('h2',{},L('الشارات','Badges')),el('div',{},L('🎯 أول حالة متقيمة','🎯 First graded case')),el('div',{},L('🔥 5 حالات متقيمة','🔥 5 graded cases')),el('div',{},L('📏 درجة margins كاملة','📏 Perfect margins score')),
@@ -70,5 +71,4 @@ const addSide=()=>{const s=document.getElementById('side');if(!s||!s.firstChild|
   for(const b of items()){b.classList.add('v5');const f=b.onclick;b.onclick=e=>{s.classList.remove('open');return f(e)};s.insertBefore(b,h)}};
 new MutationObserver(addSide).observe(document.body,{childList:true,subtree:true});
 const oldHome=home;home=async()=>{await oldHome();if(admin()){addSide();return}document.getElementById('nav')?.append(...items())};
-if(me&&me.role!=='pending')go(home);
 })();

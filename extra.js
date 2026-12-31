@@ -1,4 +1,5 @@
 (()=>{
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installEvent=e;});
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lang=get('lang')||'ar',en=lang==='en';
 document.documentElement.lang=lang;document.documentElement.dir=en?'ltr':'rtl';
@@ -22,9 +23,7 @@ addEventListener('DOMContentLoaded',()=>{
   const b=(t,f)=>{const e=document.createElement('button');e.type='button';e.className='ghost';e.textContent=t;e.onclick=f;bar.append(e);return e};
   b(en?'عربي':'English',()=>{set('lang',en?'ar':'en');location.reload()});
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  if(location.protocol.startsWith('http')&&!standalone){let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
-    b(en?'📲 Install app':'📲 نزّل التطبيق',()=>{if(ev)ev.prompt();else al(/iphone|ipad/i.test(navigator.userAgent)?(en?'In Safari: tap Share, then Add to Home Screen':'من Safari: دوس Share وبعدين Add to Home Screen'):(en?'Browser menu, then Add to Home screen':'من قائمة المتصفح دوس Add to Home screen'))});
-    navigator.serviceWorker?.register('sw.js').catch(()=>{})}
+  if(location.protocol.startsWith('http')&&!standalone){navigator.serviceWorker?.register('sw.js').catch(()=>{})}
   document.querySelector('main').prepend(bar);
   for(const[i,x]of['🦷','✨','👑','🦷','⭐','🎁'].entries()){const s=document.createElement('span');s.className='float';s.textContent=x;s.style.cssText=`left:${(i*17+4)%92}%;animation-delay:-${i*4}s;animation-duration:${18+i*3}s`;document.body.append(s)}
   new MutationObserver(apply).observe(document.body,{childList:true,subtree:true,characterData:true});apply()});
