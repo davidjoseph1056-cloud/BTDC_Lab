@@ -12,6 +12,7 @@ const css=el('style');css.textContent=`.video{width:100%;aspect-ratio:16/9;heigh
 /* ---------- module videos ---------- */
 const embed=u=>{let m;if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/))return'https://www.youtube-nocookie.com/embed/'+m[1];
   if(m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/))return'https://drive.google.com/file/d/'+m[1]+'/preview';
+  if(m=u.match(/(?:iframe|player)\.mediadelivery\.net\/(?:embed|play)\/(\d+)\/([\w-]+)/))return'https://iframe.mediadelivery.net/embed/'+m[1]+'/'+m[2];
   if(m=u.match(/vimeo\.com\/(\d+)/))return'https://player.vimeo.com/video/'+m[1];return null};
 function guard(media,video){
   const mark=el('div',{className:'wm'},`${me.name} · ${me.email||''}`),stage=el('div',{className:'vstage'},media,mark),wrap=el('div',{className:'vwrap'},stage);
