@@ -8,7 +8,7 @@ const css=el('style');css.textContent=`.party{position:fixed;inset:0;z-index:50;
 .node.on{opacity:1}.node.on i{filter:none;border-color:var(--gold);box-shadow:0 0 16px #e9bc67}.node.boom i{animation:boom .9s}@keyframes boom{40%{transform:scale(1.7);box-shadow:0 0 50px 16px #ffe2a1}}
 .title{font-size:28px;font-weight:800;color:#fff3cf;text-shadow:0 0 22px #e9bc67;min-height:84px;animation:pop .7s}
 .bit{position:fixed;top:-20px;width:9px;height:14px;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-.bigbox{font-size:120px;animation:shake .5s infinite}.open{font-size:120px;animation:boom 1s}.win{font-size:24px;font-weight:800;color:#fff3cf;max-width:340px;direction:ltr;animation:pop .8s}`;document.head.append(css);
+.bigbox{font-size:120px;animation:shake .5s infinite}.gift-open{font-size:120px;animation:boom 1s}.win{font-size:24px;font-weight:800;color:#fff3cf;max-width:340px;direction:ltr;animation:pop .8s}`;document.head.append(css);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const confetti=box=>{for(let i=0;i<90;i++){const b=el('span',{className:'bit'});b.style.cssText=`left:${Math.random()*100}%;background:${['#e9bc67','#fff3cf','#9fc5e8','#d99a9a','#a8d5a2'][i%5]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.6}s`;box.append(b);setTimeout(()=>b.remove(),5000)}};
 let audio;addEventListener('pointerdown',()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}});
@@ -36,7 +36,7 @@ async function celebrate(from,to,goal,prizeText){
   if(!title.firstChild){const next=lv.find(l=>l[0]>to);title.textContent=next?L(`🔥 +${to-from} نقطة! فاضلك ${next[0]-to} على ${next[2]}`,`🔥 +${to-from}! ${next[0]-to} to ${next[2]}`):`🔥 +${to-from}`;confetti(box);fanfare()}
   if(prizeText&&from<goal&&to>=goal){await wait(1200);
     const gift=el('div',{className:'bigbox'},'🎁');title.replaceChildren(L('هديتك وصلت…','Your gift is here…'));line.replaceWith(gift);box.scrollTo(0,0);await wait(2200);
-    gift.className='open';gift.textContent='🎊';title.textContent='👑 Exocad Legend';gift.after(el('div',{className:'win'},prizeText));confetti(box);confetti(box);fanfare(true);await wait(800)}
+    gift.className='gift-open';gift.textContent='🎊';title.textContent='👑 Exocad Legend';gift.after(el('div',{className:'win'},prizeText));confetti(box);confetti(box);fanfare(true);await wait(800)}
   done=true;hint.textContent=L('دوس على الشاشة عشان تكمل','Tap anywhere to continue');
   await closed}
 window.celebrate=celebrate;
