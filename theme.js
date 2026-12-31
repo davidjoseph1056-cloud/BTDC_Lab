@@ -11,6 +11,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:130px;z-ind
 .lights i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:twinkle 2.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.35}}
 .float{display:none}
+body.adm .music{bottom:64px}
 .bell{position:fixed;width:26px;z-index:4;cursor:pointer;transform-origin:50% 0;animation:swing 2.8s ease-in-out infinite alternate;opacity:.85}
 @keyframes swing{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
 .music{position:fixed;left:8px;bottom:8px;z-index:4;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#0f1d31cc;border:1px solid #27384f;font-size:16px;opacity:.8}
