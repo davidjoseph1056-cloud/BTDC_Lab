@@ -10,6 +10,7 @@ const css=el('style');css.textContent=`.video{width:100%;aspect-ratio:16/9;heigh
 .vwrap.full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;justify-content:center;padding:8px}body.vfull main{z-index:60}
 .tile{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px}.tile span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);color:#10192a;font-size:22px}.tile b{flex:1}
 .yt{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.speeds{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.speeds button{padding:4px 10px;margin:2px 0;font-size:13px}
 .shield{position:absolute;inset:0;z-index:1;display:grid;grid-template-rows:25% 50% 25%;cursor:pointer}.shield b{display:flex;align-items:center;justify-content:center;font-size:44px;visibility:hidden}
 .shield.paused{background:#07111f}.shield.paused b{visibility:visible}.shield.tap{pointer-events:none;background:none}.shield.tap i{pointer-events:auto}.shield.tap b{visibility:hidden}.wm{z-index:2}`;document.head.append(css);
 
@@ -29,9 +30,16 @@ function guard(media,video){
     video.ontimeupdate=()=>{if(video.duration){seek.value=video.currentTime/video.duration*1000;const t=Math.floor(video.currentTime);time.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}};
     seek.oninput=()=>{if(video.duration)video.currentTime=seek.value/1000*video.duration};
     const hide=()=>{if(!wrap.isConnected){document.removeEventListener('visibilitychange',hide);return}if(document.hidden)video.pause()};document.addEventListener('visibilitychange',hide);
-    bar.append(play,seek,time)}
-  const full=el('button',{type:'button'},'⛶');full.onclick=()=>document.body.classList.toggle('vfull',wrap.classList.toggle('full'));bar.append(full);
-  wrap.append(bar);wrap.oncontextmenu=e=>e.preventDefault();return wrap}
+    bar.append(play,seek,time);
+    const rates=video.rates||[1,1.25,1.5,1.7,2],speeds=el('div',{className:'speeds',dir:'ltr'});let rate=Number(localStorage.getItem('rate'))||1;
+    if(!rates.includes(rate))rate=1;
+    const use=()=>{if(video.setRate)video.setRate(rate);else video.playbackRate=rate};
+    const paint=()=>speeds.querySelectorAll('button').forEach(b=>b.classList.toggle('ghost',Number(b.dataset.r)!==rate));
+    for(const r of rates){const b=el('button',{type:'button'},r+'×');b.dataset.r=r;b.onclick=()=>{rate=r;try{localStorage.setItem('rate',r)}catch(e){}use();paint()};speeds.append(b)}
+    paint();const onPlay=video.onplay;video.onplay=()=>{onPlay();use()};wrap.append(speeds)}
+  const full=el('button',{type:'button'},'⛶');
+  full.onclick=()=>document.body.classList.toggle('vfull',wrap.classList.toggle('full'));bar.append(full);
+  wrap.insertBefore(bar,stage.nextSibling);wrap.oncontextmenu=e=>e.preventDefault();return wrap}
 let ytReady;
 const youtube=()=>ytReady||(ytReady=new Promise((ok,no)=>{const s=el('script',{src:'https://www.youtube.com/iframe_api'});s.onerror=()=>{ytReady=null;no(Error(L('الفيديو مش بيحمّل، جرّب تاني','Video did not load, try again')))};document.head.append(s);
   const w=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(w);ok()}},100)}));
@@ -39,7 +47,7 @@ const youtube=()=>ytReady||(ytReady=new Promise((ok,no)=>{const s=el('script',{s
 function ytPlayer(id,title){
   const hole=el('div'),shield=el('div',{className:'shield paused'},el('i'),el('b',{},'▶️'),el('i')),media=el('div',{className:'yt'},hole,shield);
   let yt,state=-1,ready=false;
-  const api={get paused(){return state!==1},play(){ready&&yt.playVideo()},pause(){ready&&yt.pauseVideo()},get currentTime(){return ready?yt.getCurrentTime():0},set currentTime(v){ready&&yt.seekTo(v,true)},get duration(){return ready?yt.getDuration():0}};
+  const api={rates:[1,1.25,1.5,1.75,2],setRate(r){ready&&yt.setPlaybackRate(r)},get paused(){return state!==1},play(){ready&&yt.playVideo()},pause(){ready&&yt.pauseVideo()},get currentTime(){return ready?yt.getCurrentTime():0},set currentTime(v){ready&&yt.seekTo(v,true)},get duration(){return ready?yt.getDuration():0}};
   const wrap=guard(media,api);shield.onclick=()=>api.onclick&&api.onclick();
   youtube().then(()=>{yt=new YT.Player(hole,{host:'https://www.youtube-nocookie.com',videoId:id,width:'100%',height:'100%',
     playerVars:{autoplay:1,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:location.origin},

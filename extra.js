@@ -4,7 +4,7 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v
 const lang=get('lang')||'ar',en=lang==='en';
 document.documentElement.lang=lang;document.documentElement.dir=en?'ltr':'rtl';
 // remember me
-const pick=()=>localStorage;
+const pick=()=>get('remember')==='0'?sessionStorage:localStorage;
 navigator.storage?.persist?.().catch(()=>{});
 if(window.supabase){const make=window.supabase.createClient;window.supabase={...window.supabase,createClient:(u,k)=>make(u,k,{auth:{persistSession:true,autoRefreshToken:true,storage:{
   getItem:n=>pick().getItem(n),setItem:(n,v)=>pick().setItem(n,v),removeItem:n=>{localStorage.removeItem(n);sessionStorage.removeItem(n)}}}})}}

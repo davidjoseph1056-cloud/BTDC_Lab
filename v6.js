@@ -35,12 +35,17 @@ let providers;const enabled=()=>providers||(providers=fetch(CFG.url+'/auth/v1/se
 login=function(up){
   const n=el('input',{placeholder:'اسمك بالكامل'}),e=el('input',{type:'email',placeholder:'Email',dir:'ltr'}),p=el('input',{type:'password',placeholder:up?'Password (8 حروف على الأقل)':'Password',dir:'ltr'}),f=photoInput();
   const social=el('div');
-  show(card(el('h2',{},up?'حساب جديد':'دخول'),social,up&&n,e,p,up&&el('label',{},L('صورتك (اختياري)','Your photo (optional)'),f),btn(up?'سجّل':'دخول',async()=>{const email=e.value.trim(),password=p.value;
+  e.name='email';e.autocomplete='username';p.name='password';p.autocomplete=up?'new-password':'current-password';
+  const keep=el('input',{type:'checkbox'});keep.checked=true;
+  const keepRow=el('label',{style:'display:block'},keep,L(' خليني متسجل','  Keep me logged in'));
+  const remember=()=>{try{localStorage.setItem('remember',keep.checked?'1':'0')}catch(x){}};
+  show(card(el('h2',{},up?'حساب جديد':'دخول'),social,up&&n,e,p,keepRow,up&&el('label',{},L('صورتك (اختياري)','Your photo (optional)'),f),btn(up?'سجّل':'دخول',async()=>{const email=e.value.trim(),password=p.value;
     let avatar=null;
     if(up){if(!n.value.trim())throw Error('اكتب اسمك');if(password.length<8)throw Error('الـ password لازم 8 حروف على الأقل');
       if(f.files[0])avatar=await shrink(f.files[0]);
       const d=await q(db.functions.invoke('signup',{body:{name:n.value.trim(),email,password},headers:{Authorization:'Bearer '+CFG.anon}}));
       if(d.error)throw Error(d.error)}
+    remember();
     const s=await q(db.auth.signInWithPassword({email,password}));
     if(avatar)await saveAvatar(s.user.id,avatar).catch(()=>{});
     await boot()}),
