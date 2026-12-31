@@ -22,6 +22,7 @@ const steps=[
  ['الهدية الأخيرة 🎁','لما يوصل Exocad Legend العلبة تتفتح.',async()=>{celebrate(1400,2000,2000,demo.data.settings[0].prize)}],
  ['شاشتك إنت 👨‍⚕️','قايمة الطلبة، واللي مستني موافقة، واللي مستني تقييم. على الموبايل دوس «☰ الطلبة».',()=>as('adm')],
  ['تقييم طالب','تعليقات جاهزة بضغطة، ودرجات البنود، أو تطلب remake.',async()=>{await as('adm',()=>caseView(c1(),'s2'));to('#app textarea[placeholder*="comment"]');to('#app .card','Ahmed')||0;const i=$('#app input[type=number]');i?.scrollIntoView({block:'center'})}],
+ ['فيديو الـ Portfolio 🎬','بيتعمل أوتوماتيك لكل طالب. دوس «جرّب بنفسك» وبعدين «اعمل الفيديو».',async()=>{await as('adm',()=>profile('s1'));to('#app .card','Portfolio')}],
  ['خلصت ✅','دوس عشان تعيد من الأول.',()=>as('s1')]];
 let i=0,free=false,busy=false;
 const title=document.createElement('b'),text=document.createElement('span'),bar=document.createElement('div');bar.id='tour';
