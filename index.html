@@ -131,7 +131,7 @@ async function boot(){
   if(!window.supabase||CFG.url.startsWith('PASTE'))return show(card('لسه محتاج تحط بيانات Supabase في config.js'));
   db=db||window.supabase.createClient(CFG.url,CFG.key);
   const{data:{session}}=await db.auth.getSession();if(!session)return login();
-  me=await q(db.from('profiles').select('*').eq('id',session.user.id).single());
+  me=await q(db.from('profiles').select('*').eq('id',session.user.id).single());me.email=session.user.email;
   if(me.role==='pending')return show(card(el('h2',{},'أهلاً '+me.name),el('p',{},'حسابك اتعمل ✅ مستني موافقة الدكتور.'),btn('حدّث',boot),btn('خروج',async()=>{await db.auth.signOut();location.reload()},'ghost')));
   await go(home)}
 boot().catch(x=>show(card('حصلت مشكلة: '+x.message)));
