@@ -18,7 +18,7 @@ function guard(media,video){
   const move=()=>{mark.style.top=5+Math.random()*75+'%';mark.style.left=4+Math.random()*40+'%'};move();
   const timer=setInterval(()=>{if(!wrap.isConnected){clearInterval(timer);document.body.classList.remove('vfull');return}move()},4000);
   const bar=el('div',{className:'vbar',dir:'ltr'});
-  if(video){const play=el('button',{type:'button'},'⏸'),seek=el('input',{type:'range',min:0,max:1000,value:0}),time=el('span',{className:'mut'},'0:00');
+  if(video){const play=el('button',{type:'button'},'▶️'),seek=el('input',{type:'range',min:0,max:1000,value:0}),time=el('span',{className:'mut'},'0:00');
     const toggle=()=>video.paused?video.play():video.pause();play.onclick=toggle;video.onclick=toggle;
     video.onplay=()=>play.textContent='⏸';video.onpause=()=>play.textContent='▶️';
     video.ontimeupdate=()=>{if(video.duration){seek.value=video.currentTime/video.duration*1000;const t=Math.floor(video.currentTime);time.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}};
