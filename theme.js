@@ -42,11 +42,17 @@ const paint=()=>mb.textContent=on?'🎵':'🔇';paint();
 const busy=()=>document.hidden||recording>0||!!document.querySelector('.vwrap')||[...document.querySelectorAll('audio,video')].some(m=>!m.paused&&!m.muted);
 function tick(){if(!ctx)return;const quiet=!on||busy();out.gain.setTargetAtTime(quiet?0:.01,ctx.currentTime,.05);
   if(quiet){next=ctx.currentTime+.3;return}
-  while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.36;
-    voice(out,'triangle',f*2,next,len*1.1,.8);voice(out,'sine',f*4,next,len*.7,.15);
-    if(beat%2===0){const[root,...chord]=harmony(f);voice(out,'sine',root/2,next,.7,.55);for(const c of chord)voice(out,'sine',c,next+.36,.3,.16)}
-    if(beat%1===0)for(const[k,hz]of[3136,3729,4186].entries())voice(out,'sine',hz,next+k*.035,.12,.05);
+  while(next<ctx.currentTime+.6){const[f,d]=tune[i],len=d*.4;
+    /* violins with a flute an octave above */
+    bow(out,f*2,next,len,.34,.04,2600);voice(out,'triangle',f*4,next,len*.9,.12);
+    /* cellos, basses, horns and a soft timpani on the strong beats */
+    if(beat%2===0){const[root,...chord]=harmony(f);bow(out,root/2,next,.75,.3,.09,700);bow(out,root/4,next,.75,.22,.09,400);for(const c of chord)bow(out,c,next,.78,.09,.16,1200);if(beat%4===0)voice(out,'sine',root/4,next,.5,.5)}
+    if(beat%1===0)for(const[k,hz]of[3136,3729,4186].entries())voice(out,'sine',hz,next+k*.035,.12,.025);
     beat+=d;next+=len;i=(i+1)%tune.length;if(!i){next+=5;beat=0}}}
+/* a small string section: slightly detuned, softened, with a slow attack */
+function bow(to,hz,at,len,vol,attack,cut){const f=ctx.createBiquadFilter(),g=ctx.createGain(),a=Math.min(attack,len/2);f.type='lowpass';f.frequency.value=cut;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+a);g.gain.setValueAtTime(vol,at+len);g.gain.linearRampToValueAtTime(0,at+len+.2);f.connect(g).connect(to);
+  for(const cents of[-7,0,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz;o.detune.value=cents;o.connect(f);o.start(at);o.stop(at+len+.25)}}
 function voice(to,type,hz,at,len,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=hz;
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.015);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(to);o.start(at);o.stop(at+len+.05)}
 /* C, G or F chord under the melody note */
