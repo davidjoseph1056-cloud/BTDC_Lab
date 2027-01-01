@@ -2,8 +2,11 @@
 (()=>{
 const L=(a,e)=>document.documentElement.lang==='en'?e:a;
 const oldDash=dashboard;dashboard=async()=>{await oldDash();
-  const pend=await q(db.from('profiles').select('name,batch').eq('role','pending'))||[],info=await q(db.from('batches').select('*'))||[],seen=new Set();
-  for(const p of pend){const h=[...app.querySelectorAll('.card h2')].find(x=>!seen.has(x)&&x.textContent===p.name),b=info.find(x=>x.n===p.batch);if(h&&b){seen.add(h);h.after(mut(b.name+(b.open?L(' · كل المحتوى هيتفتح أول ما توافق',' · everything unlocks when you approve'):'')))}}
+  const pend=await q(db.from('profiles').select('id,name,batch').eq('role','pending'))||[],info=await q(db.from('batches').select('*').order('n'))||[],seen=new Set();
+  for(const p of pend){const h=[...app.querySelectorAll('.card h2')].find(x=>!seen.has(x)&&x.textContent===p.name);if(!h||!info.length)continue;seen.add(h);
+    const pick=el('select',{},...info.map(b=>el('option',{value:b.n},b.name+(b.open?L(' · كل المحتوى مفتوح',' · everything unlocked'):''))));pick.value=p.batch;
+    pick.onchange=async()=>{try{await q(db.rpc('set_batch',{u:p.id,n:Number(pick.value)}))}catch(x){alert(x.message||x)}};
+    h.after(el('label',{},L('الدفعة (راجعها قبل ما توافق)','Batch (check before approving)'),pick))}
   const set=await q(db.from('settings').select('batch').single()),list=await q(db.from('profiles').select('id,name,batch,full_access').eq('role','student'))||[];
   const named=await q(db.from('batches').select('*').order('n'))||[],grads=await q(db.from('alumni').select('*').order('batch'))||[],hall=await q(db.from('champions').select('*').order('batch'))||[];
   const bn=n=>(named.find(x=>x.n===n)||{}).name||L('دفعة ','Batch ')+n;
