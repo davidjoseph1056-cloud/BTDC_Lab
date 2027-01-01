@@ -103,7 +103,7 @@ async function ranks(){
   const raw=await q(db.rpc('leaderboard')),st=await q(db.rpc('my_stats')),goal=st.goal;
   const named=await q(db.from('batches').select('*'))||[],bn=n=>(named.find(x=>x.n===n)||{}).name||L('دفعة ','Batch ')+n;
   const all=raw.map(s=>({...s,batch:s.batch||1,total:s.points,points:rankWeek?s.week||0:s.points})).filter(s=>!(rankWeek&&s.alumni)).sort((a,b)=>b.points-a.points);
-  const batches=[...new Set(raw.map(s=>s.batch||1))].sort((a,b)=>a-b),me_=raw.find(s=>s.id===me.id),own=me_?me_.batch||1:batches[batches.length-1]||1;
+  const batches=[...new Set([...(admin()?named.map(x=>x.n):[]),...raw.map(s=>s.batch||1)])].sort((a,b)=>a-b),me_=raw.find(s=>s.id===me.id),own=me_?me_.batch||1:batches[batches.length-1]||1;
   const tab=rankTab==='mine'?own:rankTab,list=typeof tab==='number'?all.filter(s=>s.batch===tab):tab==='all'?all:[];
   const tabs=[...(admin()?batches.map(n=>[n,bn(n)]):[[own,'👥 '+bn(own)]]),['all',L('🌍 كل الدفعات','🌍 Overall')],['vs',L('⚔️ دفعة ضد دفعة','⚔️ Batch vs batch')],['hall',L('👑 لوحة الشرف','👑 Hall of fame')]];
   list.forEach(s=>s.rank=1+list.filter(x=>x.points>s.points).length);

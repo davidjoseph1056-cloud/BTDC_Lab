@@ -16,7 +16,7 @@ const oldDash=dashboard;dashboard=async()=>{await oldDash();
       const n=Math.max(0,...named.map(x=>x.n))+1;await q(db.from('batches').insert({n,name}));await setCurrent(n);await go(view)},'ghost'),
     el('p',{className:'mut'},L('لينك التسجيل لكل دفعة (اللي يسجل منه يدخلها لوحده):','Sign-up link per batch (joins it automatically):')),
     ...named.map(({n,name})=>btn(L('🔗 انسخ لينك ','🔗 Copy link: ')+name,async()=>{const u=location.origin+location.pathname+'?batch='+n;try{await navigator.clipboard.writeText(u);alert(L('اتنسخ ✅\n','Copied ✅\n')+u)}catch(e){prompt('Link',u)}},'ghost')),
-    ...named.flatMap(({n,name})=>{const mine=list.filter(s=>s.batch===n);if(!mine.length)return[];const locked=mine.filter(s=>!s.full_access);
+    ...named.flatMap(({n,name})=>{const mine=list.filter(s=>s.batch===n);if(!mine.length)return[el('h3',{},name+' · 0'),mut(L('لسه محدش سجل','Nobody has signed up yet'))];const locked=mine.filter(s=>!s.full_access);
       return[el('h3',{},name+' · '+mine.length),...mine.map(row),
         locked.length?btn(L('🔓 افتح المحتوى للدفعة كلها','🔓 Unlock the whole batch'),async()=>{if(!confirm(L('تفتح كل المحتوى لـ ','Unlock everything for ')+locked.map(s=>s.name).join(', ')+'?'))return;
           for(const s of locked)await q(db.rpc('set_access',{u:s.id,v:true}));await go(view)},'ghost'):mut(L('المحتوى مفتوح للدفعة ✅','Content is open for this batch ✅'))]})));
