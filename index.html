@@ -16,6 +16,7 @@ iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;ba
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#07111f"><link rel="stylesheet" href="extra.css"></head><body><main><h1>BTDC Lab</h1><div id="app">بيحمّل…</div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script>try{const n=new URLSearchParams(location.search).get("batch");if(/^\d{1,3}$/.test(n||""))localStorage.setItem("invite",n)}catch(e){}</script>
 <script src="extra.js?1798759821"></script>
 <script>
 const MODS=[['1A','Posterior crowns'],['1B','Anterior crowns'],['2A','Anterior bridges'],['2B','Posterior bridges'],['3A','Inlay / Onlay'],['3B','Endocrown / Overlay'],['4','Digital Smile Design'],['F','Final case']];
@@ -132,10 +133,13 @@ async function boot(){
   db=db||window.supabase.createClient(CFG.url,CFG.key);
   const{data:{session}}=await db.auth.getSession();if(!session)return login();
   me=await q(db.from('profiles').select('*').eq('id',session.user.id).single());me.email=session.user.email;
+  /* a batch invite link (?batch=1) is remembered until this new account is filed under it */
+  if(me.role==='pending'){let n=0;try{n=Number(localStorage.getItem('invite'))}catch(e){}
+    if(n){const r=await db.rpc('join_batch',{b:n});if(!r.error)try{localStorage.removeItem('invite')}catch(e){}}}
   if(me.role==='removed'){await db.auth.signOut({scope:'local'});me=null;return show(card(el('p',{},'الحساب ده اتقفل. كلّم الدكتور.'),btn('دخول بحساب تاني',boot)))}
   if(me.role==='pending')return show(card(el('h2',{},'أهلاً '+me.name),el('p',{},'حسابك اتعمل ✅ مستني موافقة الدكتور.'),btn('حدّث',boot),btn('خروج',async()=>{await db.auth.signOut({scope:'local'});location.reload()},'ghost')));
   await go(home)}
 boot().catch(x=>show(card('حصلت مشكلة: '+x.message)));
 </script>
 <script src="v3.js?1798759821"></script>
-<script src="v4.js?1798759821"></script><script src="v5.js?1798761729"></script><script src="v6.js?1798759821"></script><script src="v7.js?1798759821"></script><script src="v8.js?1798759821"></script><script src="v9.js?1798759821"></script><script src="v10.js?1798759821"></script><script src="v11.js?1798761416"></script><script src="batch.js?1798761729"></script><script src="theme.js?1798761436"></script><script src="account.js?1798761042"></script><script src="update.js"></script></body></html>
+<script src="v4.js?1798759821"></script><script src="v5.js?1798761729"></script><script src="v6.js?1798759821"></script><script src="v7.js?1798759821"></script><script src="v8.js?1798759821"></script><script src="v9.js?1798759821"></script><script src="v10.js?1798759821"></script><script src="v11.js?1798761416"></script><script src="batch.js?1798762071"></script><script src="theme.js?1798761436"></script><script src="account.js?1798761042"></script><script src="update.js"></script></body></html>

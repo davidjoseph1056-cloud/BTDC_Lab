@@ -14,6 +14,8 @@ const oldDash=dashboard;dashboard=async()=>{await oldDash();
     el('label',{},L('أي تسجيل جديد بيدخل دفعة','New sign-ups join'),cur),btn(L('احفظ','Save'),async()=>{await setCurrent(Number(cur.value));await go(view)}),
     el('label',{},L('دفعة جديدة','New batch'),fresh),btn(L('ضيف الدفعة','Add batch'),async()=>{const name=fresh.value.trim().slice(0,40);if(!name)throw Error(L('اكتب اسم الدفعة','Type the batch name'));
       const n=Math.max(0,...named.map(x=>x.n))+1;await q(db.from('batches').insert({n,name}));await setCurrent(n);await go(view)},'ghost'),
+    el('p',{className:'mut'},L('لينك التسجيل لكل دفعة (اللي يسجل منه يدخلها لوحده):','Sign-up link per batch (joins it automatically):')),
+    ...named.map(({n,name})=>btn(L('🔗 انسخ لينك ','🔗 Copy link: ')+name,async()=>{const u=location.origin+location.pathname+'?batch='+n;try{await navigator.clipboard.writeText(u);alert(L('اتنسخ ✅\n','Copied ✅\n')+u)}catch(e){prompt('Link',u)}},'ghost')),
     ...named.flatMap(({n,name})=>{const mine=list.filter(s=>s.batch===n);if(!mine.length)return[];const locked=mine.filter(s=>!s.full_access);
       return[el('h3',{},name+' · '+mine.length),...mine.map(row),
         locked.length?btn(L('🔓 افتح المحتوى للدفعة كلها','🔓 Unlock the whole batch'),async()=>{if(!confirm(L('تفتح كل المحتوى لـ ','Unlock everything for ')+locked.map(s=>s.name).join(', ')+'?'))return;
