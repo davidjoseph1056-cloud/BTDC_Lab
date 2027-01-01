@@ -98,25 +98,35 @@ const LEVELS=[[0,'🌱','Prep Rookie'],[200,'🦷','Crown Crafter'],[500,'🌉',
 window.LEVELS=LEVELS;
 const level=p=>LEVELS.filter(l=>p>=l[0]).pop();
 const badges=s=>[s.done>=1&&'🎯',s.done>=5&&'🔥',s.perfect&&'📏'].filter(Boolean).join(' ');
-let rankTab='mine';
+let rankTab='mine',rankWeek=false;
 async function ranks(){
-  const all=await q(db.rpc('leaderboard')),st=await q(db.rpc('my_stats')),goal=st.goal;
-  const batches=[...new Set(all.map(s=>s.batch||1))].sort((a,b)=>a-b),me_=all.find(s=>s.id===me.id),own=me_?me_.batch||1:batches[batches.length-1]||1;
-  const tab=rankTab==='mine'?own:rankTab,list=tab==='all'?all:all.filter(s=>(s.batch||1)===tab);
-  const tabs=[...(admin()?batches.map(n=>[n,L('دفعة ','Batch ')+n]):[[own,L('👥 ترتيب دفعتك','👥 Your batch')]]),['all',L('🌍 كل الدفعات','🌍 Overall')]];
+  const raw=await q(db.rpc('leaderboard')),st=await q(db.rpc('my_stats')),goal=st.goal;
+  const named=await q(db.from('batches').select('*'))||[],bn=n=>(named.find(x=>x.n===n)||{}).name||L('دفعة ','Batch ')+n;
+  const all=raw.map(s=>({...s,batch:s.batch||1,total:s.points,points:rankWeek?s.week||0:s.points})).filter(s=>!(rankWeek&&s.alumni)).sort((a,b)=>b.points-a.points);
+  const batches=[...new Set(raw.map(s=>s.batch||1))].sort((a,b)=>a-b),me_=raw.find(s=>s.id===me.id),own=me_?me_.batch||1:batches[batches.length-1]||1;
+  const tab=rankTab==='mine'?own:rankTab,list=typeof tab==='number'?all.filter(s=>s.batch===tab):tab==='all'?all:[];
+  const tabs=[...(admin()?batches.map(n=>[n,bn(n)]):[[own,'👥 '+bn(own)]]),['all',L('🌍 كل الدفعات','🌍 Overall')],['vs',L('⚔️ دفعة ضد دفعة','⚔️ Batch vs batch')],['hall',L('👑 لوحة الشرف','👑 Hall of fame')]];
   list.forEach(s=>s.rank=1+list.filter(x=>x.points>s.points).length);
   const parts=[el('h3',{},L('🏆 ترتيب المنافسة','🏆 Rank board')),el('div',{},...tabs.map(([v,t])=>btn(t,async()=>{rankTab=v;await go(ranks)},v===tab?'':'ghost')))];
+  if(tab==='hall'){const hall=await q(db.from('champions').select('*').order('batch'))||[];
+    for(const c of hall)parts.push(card(el('h2',{},'👑 '+c.name),mut(L('بطل ','Champion of ')+bn(c.batch)+(c.points?' · '+c.points+' '+L('نقطة','points'):''))));
+    if(!hall.length)parts.push(mut(L('أول بطل لسه ما اتتوّجش. ممكن يكون إنت 🔥','No champion crowned yet. It could be you 🔥')));return show(...parts)}
+  if(tab==='vs'){const teams=batches.map(n=>{const m=raw.filter(s=>(s.batch||1)===n&&!s.alumni);return{n,size:m.length,avg:m.length?Math.round(m.reduce((a,s)=>a+s.points,0)/m.length):0}}).filter(t=>t.size).sort((a,b)=>b.avg-a.avg),max=Math.max(1,...teams.map(t=>t.avg));
+    parts.push(mut(L('متوسط نقط الطالب في كل دفعة','Average points per candidate in each batch')));
+    teams.forEach((t,k)=>parts.push(card(el('h2',{},(t.avg?['🥇','🥈','🥉'][k]||'🏅':'🏅')+' '+bn(t.n)),mut(t.avg+' '+L('نقطة في المتوسط','points on average')+' · '+t.size+' '+L('طالب','candidates')),el('div',{className:'bar'},el('i',{style:`width:${t.avg/max*100}%`})))));
+    if(!teams.length)parts.push(mut(L('لسه مفيش طلبة','No candidates yet')));return show(...parts)}
+  parts.push(el('div',{},...[[false,L('📊 الإجمالي','📊 All time')],[true,L('⚡ آخر ٧ أيام','⚡ Last 7 days')]].map(([v,t])=>btn(t,async()=>{rankWeek=v;await go(ranks)},v===rankWeek?'':'ghost'))));
   const mine=list.find(s=>s.id===me.id);
-  if(mine){const above=list.filter(x=>x.points>mine.points).pop(),lv=level(mine.points),next=LEVELS.find(l=>l[0]>mine.points);
-    const msg=!mine.points?L('أول حالة تتقيّم هتحطك على البورد 🚀','Your first graded case puts you on the board 🚀')
+  if(mine){const above=list.filter(x=>x.points>mine.points).pop(),lv=level(mine.total),next=LEVELS.find(l=>l[0]>mine.total);
+    const msg=!mine.points?(rankWeek?L('لسه ما جمعتش نقط الأسبوع ده، الفرصة مفتوحة ⚡','No points yet this week. It is wide open ⚡'):L('أول حالة تتقيّم هتحطك على البورد 🚀','Your first graded case puts you on the board 🚀'))
       :above?L(`فاضلك ${above.points-mine.points+1} نقطة وتعدّي ${above.name} 🔥`,`${above.points-mine.points+1} points to pass ${above.name} 🔥`)
       :L('إنت في الصدارة 👑 حافظ عليها!','You are in the lead 👑 Keep it!');
     parts.push(card(el('h2',{},`${lv[1]} ${lv[2]} · #${mine.rank}`),el('p',{},msg),next&&mut(L(`المستوى الجاي ${next[1]} ${next[2]} عند ${next[0]} نقطة`,`Next level ${next[1]} ${next[2]} at ${next[0]} points`))))}
   const top=list.filter(s=>s.points>0).slice(0,3);
   if(top.length)parts.push(el('div',{className:'podium',dir:'ltr'},...[1,0,2].map(i=>{const s=top[i];if(!s)return el('div');
-    return el('div',{className:'step p'+(i+1)},el('span',{className:'medal'},['🥇','🥈','🥉'][s.rank-1]||'🏅'),face(s),el('b',{},s.name),el('div',{},s.points+' pts'),el('div',{},level(s.points)[1]))})));
-  for(const s of list){const lv=level(s.points);
-    parts.push(el('div',{className:'card row'+(s.id===me.id?' mine':'')},el('b',{},'#'+s.rank),face(s),el('div',{className:'grow'},el('div',{},`${lv[1]} ${s.name} ${badges(s)}`),mut(`${lv[2]} · ${s.points} `+L('نقطة','points')+(tab==='all'?' · '+L('دفعة ','batch ')+(s.batch||1):'')),
+    return el('div',{className:'step p'+(i+1)},el('span',{className:'medal'},['🥇','🥈','🥉'][s.rank-1]||'🏅'),face(s),el('b',{},s.name),el('div',{},s.points+' pts'),el('div',{},level(s.total)[1]))})));
+  for(const s of list){if(s.alumni){parts.push(el('div',{className:'card row'},el('b',{},'🎓'),face(s),el('div',{className:'grow'},el('div',{},s.name),mut(bn(s.batch)))));continue}const lv=level(s.total);
+    parts.push(el('div',{className:'card row'+(s.id===me.id?' mine':'')},el('b',{},'#'+s.rank),face(s),el('div',{className:'grow'},el('div',{},`${lv[1]} ${s.name} ${badges(s)}`),mut(`${lv[2]} · ${s.points} `+L('نقطة','points')+(tab==='all'?' · '+bn(s.batch):'')),
       el('div',{className:'bar'},el('i',{style:`width:${Math.min(100,s.points/goal*100)}%`})))))}
   if(!list.length)parts.push(mut(L('لسه مفيش طلبة','No candidates yet')));
   parts.push(card(el('h2',{},L('الشارات','Badges')),el('div',{},L('🎯 أول حالة متقيمة','🎯 First graded case')),el('div',{},L('🔥 5 حالات متقيمة','🔥 5 graded cases')),el('div',{},L('📏 درجة margins كاملة','📏 Perfect margins score')),
